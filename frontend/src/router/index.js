@@ -65,6 +65,12 @@ const router = createRouter({
           component: () => import('@/pages/DashboardPage.vue'),
           meta: { title: 'Dashboard' },
         },
+        {
+          path: 'my-account',
+          name: 'my-account',
+          component: () => import('@/modules/authentication/pages/MyAccountPage.vue'),
+          meta: { title: 'My account' },
+        },
         ...patientRoutes,
         ...gpRequestRoutes,
         ...orderRoutes,

@@ -1,8 +1,8 @@
 # Authentication
 
-Staff sign in, password reset and the signed-in user. See [API.md](../API.md) for the session cookie, headers and error formats.
+Staff sign in, password reset, and the signed-in user's own profile and password. See [API.md](../API.md) for the session cookie, headers and error formats.
 
-Not built yet: staff users and invites, change password, profile editing, and rider sign in.
+Not built yet: staff users and invites, and rider sign in.
 
 The numbers below come from `backend/config/authentication.php`.
 
@@ -32,12 +32,15 @@ Signs a staff member in and starts a session. The session cookie is set in the r
       "id": "019b7400-0000-7000-8000-000000000000",
       "full_name": "Example User",
       "email": "user@example.com",
+      "phone": "020 7946 0000",
       "user_type": { "code": "pharmacy_staff", "name": "Pharmacy staff" },
       "permissions": ["patients.view", "riders.manage"]
     }
   }
 }
 ```
+
+`phone` is `null` when there is none.
 
 **Errors**
 
@@ -122,6 +125,41 @@ Returns the signed-in user. The user type and permissions are read from the data
 **Response `200`**: `data` is the same as for login. The message is empty.
 
 **Errors:** `401` no session, the session ended, or the account was made inactive.
+
+### PATCH /api/v1/auth/me
+
+Changes the signed-in user's own name and phone. Any other field, such as `email` or `user_type`, is ignored. A change is recorded in `auth_events` with the old and new values.
+
+**Access:** staff session. **Rate limit:** 120 per minute.
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `full_name` | string | yes | max 120 |
+| `phone` | string or null | no | 7 to 20 characters: digits, spaces, `(`, `)`, `-`, and `+` at the start. Empty removes it. Left out, it does not change |
+
+**Response `200`**: `data` is the same as for login. The message is `Profile saved.`
+
+**Errors:** `401` not signed in, `419` missing or old CSRF token, `422` validation failed.
+
+### POST /api/v1/auth/change-password
+
+Changes the signed-in user's password. This session stays, with a new session cookie. The user's other sessions end and any open password reset link stops working. An email tells the user that the password changed.
+
+**Access:** staff session. **Rate limit:** 120 per minute. After 5 wrong current passwords, the user is refused until 15 minutes after the first one.
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `current_password` | string | yes | the user's current password, max 128 |
+| `password` | string | yes | min 8, max 128, not the current password, not on the leaked password list |
+| `password_confirmation` | string | yes | same as `password` |
+
+**Response `200`**
+
+```json
+{ "success": true, "message": "Your password has been changed.", "data": {} }
+```
+
+**Errors:** `401` not signed in, `419` missing or old CSRF token, `422` validation failed, `429` too many wrong current passwords. A wrong current password is a `422` with the message in `errors.current_password`.
 
 ### POST /api/v1/auth/logout
 

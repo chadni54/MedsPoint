@@ -45,6 +45,12 @@ class WebSession
         $session->put(self::LAST_USED_AT, now()->getTimestamp());
     }
 
+    /** Gives the session a new id, so that a copy of the old cookie stops working. */
+    public function renew(Session $session): void
+    {
+        $session->regenerate(destroy: true);
+    }
+
     public function end(Session $session): void
     {
         Auth::guard('web')->logoutCurrentDevice();

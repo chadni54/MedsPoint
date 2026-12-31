@@ -26,7 +26,7 @@ When a point is decided, write the decision and date in its row. The "Code" colu
 | B1 | AUTH-26 lets the Administrator choose a status, but section 3.7 always starts at `invited` | Always `invited`, no status field on Add user | |
 | B2 | AUTH-13 compares with the current password, but the message says "not used before". No table keeps old passwords | Compare with the current one only | Current password only. 31 Dec 2026 |
 | B3 | `auth_events` rows are never deleted by the application, but logs are kept for 12 months | Ask who removes old rows, and how | |
-| B4 | Not said whether Change password ends other sessions | End the others, keep the current one | |
+| B4 | Not said whether Change password ends other sessions | End the others, keep the current one | As suggested. 31 Dec 2026 |
 | B5 | Not said what happens when an invited user asks for a password reset | Same message, no email. An Administrator resends the invite | As suggested. 31 Dec 2026 |
 | B6 | Resend limits rely on `user_tokens`, which has no rows for unknown emails, so a visible limit would reveal accounts | Limit by typed email for everyone | As suggested. 31 Dec 2026 |
 | B7 | Nothing stops an Administrator removing `permissions.manage` or `users.manage` from their own type | Refuse, as in AUTH-30 | |

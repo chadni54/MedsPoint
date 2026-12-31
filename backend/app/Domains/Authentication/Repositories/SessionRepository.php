@@ -13,4 +13,14 @@ class SessionRepository
         DB::table(config('session.table'))->where('user_id', $user->id)->delete();
         $user->tokens()->delete();
     }
+
+    /** Signs the user out everywhere except in the browser with this session. */
+    public function endOthers(User $user, string $currentSessionId): void
+    {
+        DB::table(config('session.table'))
+            ->where('user_id', $user->id)
+            ->where('id', '!=', $currentSessionId)
+            ->delete();
+        $user->tokens()->delete();
+    }
 }

@@ -1,8 +1,14 @@
-import { BeakerIcon, BuildingOffice2Icon, ClipboardDocumentListIcon, EnvelopeIcon, Squares2X2Icon, UsersIcon } from '@heroicons/vue/24/outline';
+import { BeakerIcon, BuildingOffice2Icon, ClipboardDocumentListIcon, EnvelopeIcon, Squares2X2Icon, UserCircleIcon, UsersIcon } from '@heroicons/vue/24/outline';
 
 // Add a module here when its pages exist. Groups without a visible page are not shown.
 export const navigation = [
-  { title: 'Main', items: [{ label: 'Dashboard', route: 'dashboard', icon: Squares2X2Icon }] },
+  {
+    title: 'Main',
+    items: [
+      { label: 'Dashboard', route: 'dashboard', icon: Squares2X2Icon },
+      { label: 'My account', route: 'my-account', icon: UserCircleIcon },
+    ],
+  },
   {
     title: 'Pharmacy',
     items: [

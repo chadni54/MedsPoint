@@ -43,7 +43,7 @@ class UserTokenRepository
         $token->forceFill(['used_at' => now()])->save();
     }
 
-    private function cancelOpen(User $user, TokenPurpose $purpose): void
+    public function cancelOpen(User $user, TokenPurpose $purpose): void
     {
         UserToken::query()
             ->where('user_id', $user->id)

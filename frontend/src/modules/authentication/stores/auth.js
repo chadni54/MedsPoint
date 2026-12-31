@@ -68,6 +68,11 @@ export const useAuthStore = defineStore('auth', () => {
     sessionEnded.value = false;
   }
 
+  async function updateProfile(payload) {
+    const { data } = await authService.updateProfile(payload);
+    setUser(data.data.user);
+  }
+
   async function requestResetLink(email) {
     await authService.requestResetLink(email);
     resetEmail.value = email;
@@ -88,6 +93,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     logout,
     endSession,
+    updateProfile,
     requestResetLink,
     can,
   };

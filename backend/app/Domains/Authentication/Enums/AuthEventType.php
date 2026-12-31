@@ -11,5 +11,7 @@ enum AuthEventType: string
     case Logout = 'logout';
     case PasswordResetRequested = 'password_reset_requested';
     case PasswordReset = 'password_reset';
+    case PasswordChanged = 'password_changed';
     case UserCreated = 'user_created';
+    case UserUpdated = 'user_updated';
 }

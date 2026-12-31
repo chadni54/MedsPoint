@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Authentication\Controllers\AccountController;
 use App\Domains\Authentication\Controllers\AuthController;
 use App\Domains\Authentication\Controllers\PasswordResetController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,9 @@ Route::prefix('auth')->group(function (): void {
 
     Route::middleware(['auth:sanctum', 'staff', 'throttle:api'])->group(function (): void {
         Route::get('/me', [AuthController::class, 'me']);
+        Route::patch('/me', [AccountController::class, 'update']);
+        // Wrong guesses at the current password are limited in AccountService.
+        Route::post('/change-password', [AccountController::class, 'changePassword']);
         Route::post('/logout', [AuthController::class, 'logout']);
     });
 });

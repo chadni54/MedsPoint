@@ -22,6 +22,12 @@ return [
         'max' => 128,
     ],
 
+    // Wrong guesses at the current password on the Change password form, for each user.
+    'change_password' => [
+        'max_attempts' => 5,
+        'minutes' => 15,
+    ],
+
     'reset_link' => [
         'expires_minutes' => 60,
         'per_minute' => 1,
