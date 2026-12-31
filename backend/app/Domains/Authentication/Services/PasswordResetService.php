@@ -57,7 +57,7 @@ class PasswordResetService
         $user?->notifyNow(new PasswordResetLink($token, $minutes));
     }
 
-    public function assertLinkWorks(string $token): void
+    public function assertLinkWorks(#[\SensitiveParameter] string $token): void
     {
         $link = $this->tokens->findUsable($token, TokenPurpose::PasswordReset);
 
@@ -66,7 +66,7 @@ class PasswordResetService
         }
     }
 
-    public function reset(string $token, string $password, string $ip): void
+    public function reset(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password, string $ip): void
     {
         // Checked first, so that only a holder of a real link can trigger the outside call.
         $this->assertLinkWorks($token);

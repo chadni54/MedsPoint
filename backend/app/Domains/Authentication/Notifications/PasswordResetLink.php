@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notification;
 class PasswordResetLink extends Notification
 {
     public function __construct(
-        public readonly string $token,
+        #[\SensitiveParameter] public readonly string $token,
         private readonly int $expiresInMinutes,
     ) {}
 

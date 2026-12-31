@@ -1,36 +1,55 @@
 import axios from 'axios';
 
+const baseURL = import.meta.env.VITE_API_BASE_URL || '';
+
+// The session is an HttpOnly cookie. Axios copies the XSRF-TOKEN cookie into a header.
 const api = axios.create({
-  baseURL: `${import.meta.env.VITE_API_BASE_URL || ''}/api/v1`,
+  baseURL: `${baseURL}/api/v1`,
   headers: { Accept: 'application/json' },
+  withCredentials: true,
+  withXSRFToken: true,
 });
 
-let onSessionExpired = null;
+const CSRF_MISMATCH = 419;
+let onSessionEnded = null;
 
-export function setAuthToken(token) {
-  if (token) {
-    api.defaults.headers.common.Authorization = `Bearer ${token}`;
-  } else {
-    delete api.defaults.headers.common.Authorization;
-  }
+/** Called when the API says that nobody is signed in any more. */
+export function setSessionEndedHandler(handler) {
+  onSessionEnded = handler;
 }
 
-/** Called when the API says the current token is no longer valid. */
-export function setSessionExpiredHandler(handler) {
-  onSessionExpired = handler;
+function hasCsrfCookie() {
+  return document.cookie.split('; ').some((cookie) => cookie.startsWith('XSRF-TOKEN='));
 }
 
-// Failed requests reject with the API error body ({ success, message, errors })
+function fetchCsrfCookie() {
+  return axios.get(`${baseURL}/sanctum/csrf-cookie`, { withCredentials: true });
+}
+
+api.interceptors.request.use(async (config) => {
+  if (config.method !== 'get' && !hasCsrfCookie()) await fetchCsrfCookie();
+  return config;
+});
+
+// Failed requests reject with the API error body ({ success, message, code, errors })
 // plus the HTTP status, which is undefined when the server was not reached.
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    // Already converted below, for a request that was sent a second time.
+    if (error.success === false) return Promise.reject(error);
+
     const status = error.response?.status;
     const body = error.response?.data;
 
-    if (status === 401) {
-      onSessionExpired?.();
+    // The CSRF token is old: get a new one and send the request once more.
+    if (status === CSRF_MISMATCH && !error.config.csrfRetried) {
+      await fetchCsrfCookie();
+      return api.request({ ...error.config, csrfRetried: true });
     }
+
+    // Wrong sign in details are a 401 too, with another code.
+    if (body?.code === 'UNAUTHENTICATED') onSessionEnded?.();
 
     return Promise.reject({
       success: false,

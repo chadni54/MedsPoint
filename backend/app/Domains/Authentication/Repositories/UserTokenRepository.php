@@ -27,13 +27,13 @@ class UserTokenRepository
         return $token;
     }
 
-    public function findUsable(string $token, TokenPurpose $purpose): ?UserToken
+    public function findUsable(#[\SensitiveParameter] string $token, TokenPurpose $purpose): ?UserToken
     {
         return $this->usable($token, $purpose)->first();
     }
 
     /** Call inside a transaction, so that two requests cannot use one link. */
-    public function findUsableForUpdate(string $token, TokenPurpose $purpose): ?UserToken
+    public function findUsableForUpdate(#[\SensitiveParameter] string $token, TokenPurpose $purpose): ?UserToken
     {
         return $this->usable($token, $purpose)->lockForUpdate()->first();
     }
@@ -54,7 +54,7 @@ class UserTokenRepository
     }
 
     /** @return Builder<UserToken> */
-    private function usable(string $token, TokenPurpose $purpose): Builder
+    private function usable(#[\SensitiveParameter] string $token, TokenPurpose $purpose): Builder
     {
         return UserToken::query()
             ->where('token_hash', $this->hash($token))
@@ -64,7 +64,7 @@ class UserTokenRepository
             ->where('expires_at', '>', now());
     }
 
-    private function hash(string $token): string
+    private function hash(#[\SensitiveParameter] string $token): string
     {
         return hash('sha256', $token);
     }

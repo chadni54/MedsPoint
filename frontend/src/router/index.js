@@ -1,9 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import PublicLayout from '@/layouts/PublicLayout.vue';
+import AdminLayout from '@/layouts/AdminLayout.vue';
 import AuthenticationLayout from '@/layouts/AuthenticationLayout.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
-import { setSessionExpiredHandler } from '@/services/api';
+import { setSessionEndedHandler } from '@/services/api';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -12,33 +12,52 @@ const router = createRouter({
     {
       path: '/auth',
       component: AuthenticationLayout,
-      meta: { guest: true },
       redirect: { name: 'login' },
       children: [
         {
           path: 'login',
           name: 'login',
           component: () => import('@/modules/authentication/pages/LoginPage.vue'),
-          meta: { title: 'Log in' },
+          meta: { title: 'Log in', guest: true },
         },
         {
-          path: 'register',
-          name: 'register',
-          component: () => import('@/modules/authentication/pages/RegisterPage.vue'),
-          meta: { title: 'Register' },
+          path: 'forgot-password',
+          name: 'forgot-password',
+          component: () => import('@/modules/authentication/pages/ForgotPasswordPage.vue'),
+          meta: { title: 'Forgot password' },
+        },
+        {
+          path: 'reset-link-sent',
+          name: 'reset-link-sent',
+          component: () => import('@/modules/authentication/pages/ResetLinkSentPage.vue'),
+          meta: { title: 'Check your email' },
+          // The email is kept in memory, not in the address, so a reload starts again.
+          beforeEnter: () => (useAuthStore().resetEmail ? true : { name: 'forgot-password' }),
+        },
+        {
+          path: 'reset-password',
+          name: 'reset-password',
+          component: () => import('@/modules/authentication/pages/ResetPasswordPage.vue'),
+          meta: { title: 'Create new password' },
+        },
+        {
+          path: 'password-updated',
+          name: 'password-updated',
+          component: () => import('@/modules/authentication/pages/PasswordUpdatedPage.vue'),
+          meta: { title: 'Password updated' },
         },
       ],
     },
     {
       path: '/',
-      component: PublicLayout,
+      component: AdminLayout,
+      meta: { requiresAuth: true },
       children: [
-        { path: '', name: 'home', component: () => import('@/pages/HomePage.vue') },
         {
-          path: 'account',
-          name: 'account',
-          component: () => import('@/pages/AccountPage.vue'),
-          meta: { title: 'My account', requiresAuth: true },
+          path: '',
+          name: 'dashboard',
+          component: () => import('@/pages/DashboardPage.vue'),
+          meta: { title: 'Dashboard' },
         },
         {
           path: ':pathMatch(.*)*',
@@ -53,14 +72,15 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const authStore = useAuthStore();
-  await authStore.initialize();
+
+  if (to.meta.requiresAuth || to.meta.guest) await authStore.initialize();
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    return { name: 'login', query: { redirect: to.fullPath } };
+    return { name: 'login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } };
   }
 
   if (to.meta.guest && authStore.isAuthenticated) {
-    return { name: 'account' };
+    return { name: 'dashboard' };
   }
 
   return true;
@@ -68,8 +88,8 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => usePageTitle(to.meta.title));
 
-setSessionExpiredHandler(() => {
-  useAuthStore().clearSession();
+setSessionEndedHandler(() => {
+  useAuthStore().endSession();
 
   const current = router.currentRoute.value;
   if (current.meta.requiresAuth) {

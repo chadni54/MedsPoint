@@ -1,21 +1,63 @@
 <template>
-  <h1 class="text-xl font-semibold">Log in</h1>
-  <form class="mt-5 space-y-4" @submit.prevent="submit">
-    <p v-if="message" role="alert" class="text-sm text-red-600">{{ message }}</p>
-    <FormInput v-model="form.email" label="Email" type="email" autocomplete="email" required :error="errors.email?.[0]" />
-    <FormInput v-model="form.password" label="Password" type="password" autocomplete="current-password" required :error="errors.password?.[0]" />
-    <button type="submit" class="btn-primary w-full" :disabled="loading">{{ loading ? 'Logging in…' : 'Log in' }}</button>
-  </form>
-  <p class="mt-5 text-center text-sm text-slate-600">
-    No account?
-    <RouterLink :to="{ name: 'register', query: $route.query }" class="font-medium text-brand-600 hover:underline">Register</RouterLink>
+  <p v-if="authStore.sessionEnded" role="status" class="mb-6 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
+    You have been signed out. Please log in again.
   </p>
+  <AuthHeading title="Admin log in">Sign in to the MedsPoint admin panel.</AuthHeading>
+  <form class="mt-6 space-y-5" novalidate @submit.prevent="submit">
+    <FormInput
+      v-model="form.email"
+      label="Email"
+      type="email"
+      autocomplete="username"
+      placeholder="name@example.com"
+      :invalid="wrongDetails"
+      :error="errors.email?.[0]"
+    />
+    <div>
+      <FormInput
+        v-model="form.password"
+        label="Password"
+        type="password"
+        autocomplete="current-password"
+        placeholder="Enter password"
+        :invalid="wrongDetails"
+        :error="errors.password?.[0]"
+      >
+        <template #aside>
+          <RouterLink :to="{ name: 'forgot-password' }" class="text-link text-sm">Forgot password?</RouterLink>
+        </template>
+      </FormInput>
+      <FieldError :message="message" />
+    </div>
+    <label class="flex w-fit cursor-pointer items-center gap-2.5 text-sm">
+      <input v-model="form.remember" type="checkbox" class="h-4.5 w-4.5 accent-brand-600" />
+      Remember me
+    </label>
+    <button type="submit" class="btn-primary h-12 w-full" :disabled="loading">{{ loading ? 'Logging in…' : 'Log in' }}</button>
+  </form>
 </template>
 
 <script setup>
+import { computed, reactive } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import FieldError from '@/components/ui/FieldError.vue';
 import FormInput from '@/components/ui/FormInput.vue';
-import { useAuthForm } from '@/composables/useAuthForm';
+import AuthHeading from '@/modules/authentication/components/AuthHeading.vue';
+import { useFormSubmit } from '@/composables/useFormSubmit';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
 
-const { form, errors, message, loading, submit } = useAuthForm({ email: '', password: '' }, useAuthStore().login);
+const authStore = useAuthStore();
+const route = useRoute();
+const router = useRouter();
+const form = reactive({ email: '', password: '', remember: false });
+
+const { errors, message, code, loading, submit } = useFormSubmit(async () => {
+  await authStore.login(form);
+  const target = route.query.redirect;
+  // Only follow paths inside this site.
+  const isLocal = typeof target === 'string' && /^\/(?![/\\])/.test(target);
+  await router.push(isLocal ? target : { name: 'dashboard' });
+});
+
+const wrongDetails = computed(() => code.value === 'INVALID_CREDENTIALS');
 </script>

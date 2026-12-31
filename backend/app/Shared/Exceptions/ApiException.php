@@ -38,6 +38,12 @@ class ApiException extends Exception
         return $this->errors;
     }
 
+    /** Refusals such as a wrong password are normal. Returning true keeps them out of the error log. */
+    public function report(): bool
+    {
+        return $this->statusCode < 500;
+    }
+
     public function render(): JsonResponse
     {
         return ApiResponse::error(

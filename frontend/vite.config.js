@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: {
         '/api': proxyOptions,
+        '/sanctum': proxyOptions,
         '/storage': proxyOptions,
       },
     },

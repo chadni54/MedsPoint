@@ -20,7 +20,7 @@ class AuthenticationService
         private readonly WebSession $webSession,
     ) {}
 
-    public function login(Session $session, string $email, string $password, bool $remember, string $ip): User
+    public function login(Session $session, string $email, #[\SensitiveParameter] string $password, bool $remember, string $ip): User
     {
         $this->addressLimiter->reserve($ip);
 
@@ -50,7 +50,7 @@ class AuthenticationService
     }
 
     /** Returns null for every kind of refusal, so that the caller cannot tell them apart. */
-    private function attempt(string $email, string $password, string $ip): ?User
+    private function attempt(string $email, #[\SensitiveParameter] string $password, string $ip): ?User
     {
         $user = $this->users->findByEmailForUpdate($email);
         $passwordIsRight = $this->checkPassword($user, $password);
@@ -78,7 +78,7 @@ class AuthenticationService
     }
 
     /** Hashes even without an account, so that the response time does not show there is none. */
-    private function checkPassword(?User $user, string $password): bool
+    private function checkPassword(?User $user, #[\SensitiveParameter] string $password): bool
     {
         if ($user?->password === null) {
             Hash::make($password);

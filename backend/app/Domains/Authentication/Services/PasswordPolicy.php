@@ -39,7 +39,7 @@ class PasswordPolicy
     }
 
     /** Sends the first 5 characters of the password's SHA-1 hash to an outside service. */
-    public function refuseLeaked(string $password): void
+    public function refuseLeaked(#[\SensitiveParameter] string $password): void
     {
         if (! $this->leakedPasswords->verify(['value' => $password, 'threshold' => 0])) {
             throw ValidationException::withMessages([

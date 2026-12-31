@@ -25,7 +25,7 @@ class AdministratorService
     }
 
     /** AUTH-33. Runs only from the command line, during installation. */
-    public function createFirst(string $fullName, string $email, string $password): User
+    public function createFirst(string $fullName, string $email, #[\SensitiveParameter] string $password): User
     {
         $this->passwordPolicy->refuseLeaked($password);
 
