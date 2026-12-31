@@ -11,8 +11,8 @@
         v-bind="$attrs"
         :type="isPassword && visible ? 'text' : type"
         :aria-invalid="invalid || Boolean(error)"
-        :aria-describedby="error ? `${id}-error` : describedby"
-        class="block h-12 w-full rounded-md border bg-white px-3.5 placeholder:text-slate-500 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+        :aria-describedby="error ? `${id}-error` : hint ? `${id}-hint` : describedby"
+        class="block h-12 w-full rounded-md border bg-white px-3.5 placeholder:text-slate-500 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 disabled:bg-slate-100 disabled:text-slate-600"
         :class="[invalid || error ? 'border-2 border-red-800' : 'border-slate-500', isPassword && 'pr-24']"
       />
       <button
@@ -27,6 +27,7 @@
         {{ visible ? 'Hide' : 'Show' }}
       </button>
     </div>
+    <p v-if="hint" :id="`${id}-hint`" class="mt-1.5 text-sm text-slate-600">{{ hint }}</p>
     <FieldError :id="`${id}-error`" :message="error" />
   </div>
 </template>
@@ -41,6 +42,7 @@ const props = defineProps({
   label: { type: String, required: true },
   type: { type: String, default: 'text' },
   error: { type: String, default: '' },
+  hint: { type: String, default: '' },
   // The id of a message shown elsewhere that explains this field.
   describedby: { type: String, default: undefined },
   // Red border without a message of its own.

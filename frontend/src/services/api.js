@@ -26,6 +26,17 @@ function fetchCsrfCookie() {
   return axios.get(`${baseURL}/sanctum/csrf-cookie`, { withCredentials: true });
 }
 
+/** A file download gets its error as a file too. */
+async function readBody(data) {
+  if (!(data instanceof Blob)) return data;
+
+  try {
+    return JSON.parse(await data.text());
+  } catch {
+    return null;
+  }
+}
+
 api.interceptors.request.use(async (config) => {
   if (config.method !== 'get' && !hasCsrfCookie()) await fetchCsrfCookie();
   return config;
@@ -40,7 +51,7 @@ api.interceptors.response.use(
     if (error.success === false) return Promise.reject(error);
 
     const status = error.response?.status;
-    const body = error.response?.data;
+    const body = await readBody(error.response?.data);
 
     // The CSRF token is old: get a new one and send the request once more.
     if (status === CSRF_MISMATCH && !error.config.csrfRetried) {

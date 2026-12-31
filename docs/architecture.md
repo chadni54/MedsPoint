@@ -27,7 +27,15 @@ Every response has the same shape:
 - `modules/<name>/` holds one feature: components, pages, services and stores.
 - `components/`, `composables/`, `layouts/` and `services/` are shared.
 - `services/api.js` is the only Axios instance. Feature services import it.
-- Routes are in `router/index.js`. Set `meta.requiresAuth` on pages that need a signed-in user.
+- Routes are in `router/index.js`; a module with several pages keeps them in its own `routes.js`. Set `meta.requiresAuth` on pages that need a signed-in user, and `meta.permission` on pages that need a permission.
+- Add a module's sidebar item in `components/layout/navigation.js`.
+- Success messages go through `stores/flash.js`: `show()` on this page, `showOnNextPage()` before a redirect.
+
+## Building on the Patients module
+
+- Before saving an order, GP request or delivery, call `PatientService::forNewWork($id)`. It returns the main record of a linked patient and refuses an inactive one.
+- Take numbers for codes such as PT-1001 from `NumberSequence::next()`, inside the transaction that saves the record.
+- Send an NHS number only through `NhsNumber::for($request, …)`, which masks it for people without the permission. Never put one in a web address or a log.
 
 ## Authentication
 

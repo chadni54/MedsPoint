@@ -3,7 +3,9 @@ import AdminLayout from '@/layouts/AdminLayout.vue';
 import AuthenticationLayout from '@/layouts/AuthenticationLayout.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
+import { useFlashStore } from '@/stores/flash';
 import { localRedirect } from '@/utils/localRedirect';
+import { patientRoutes } from '@/modules/patients/routes';
 import { setSessionEndedHandler } from '@/services/api';
 
 const router = createRouter({
@@ -60,6 +62,7 @@ const router = createRouter({
           component: () => import('@/pages/DashboardPage.vue'),
           meta: { title: 'Dashboard' },
         },
+        ...patientRoutes,
         {
           path: ':pathMatch(.*)*',
           name: 'not-found',
@@ -87,7 +90,10 @@ router.beforeEach(async (to) => {
   return true;
 });
 
-router.afterEach((to) => usePageTitle(to.meta.title));
+router.afterEach((to, from) => {
+  usePageTitle(to.meta.title);
+  if (to.path !== from.path) useFlashStore().pageChanged();
+});
 
 setSessionEndedHandler(() => {
   useAuthStore().endSession();

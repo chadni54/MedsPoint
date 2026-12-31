@@ -7,6 +7,7 @@ Local base URL: `http://medspoint-api.test`. Endpoints are under `/api/v1`.
 | Module | Documentation |
 | --- | --- |
 | Authentication | [modules/Authentication.md](modules/Authentication.md) |
+| Patients | [modules/Patients.md](modules/Patients.md) |
 
 ## Requests
 
@@ -34,7 +35,7 @@ Success:
 { "success": true, "message": "", "data": {} }
 ```
 
-Error. `errors` appears only for validation errors, and `code` only for some errors:
+Error. `errors` appears for validation errors and some conflicts, and `code` only for some errors:
 
 ```json
 { "success": false, "message": "Validation Failed", "errors": { "email": ["The email field is required."] } }
@@ -45,6 +46,7 @@ Error. `errors` appears only for validation errors, and `code` only for some err
 | `401` | Not signed in, or the session ended: `code` is `UNAUTHENTICATED`. Wrong sign in details: `INVALID_CREDENTIALS`. |
 | `403` | Signed in, but not allowed. |
 | `404` | Not found. |
+| `409` | Conflict with the saved data. See `code`. |
 | `419` | The CSRF token is missing or old. |
 | `422` | Validation failed. See `errors`. |
 | `429` | Too many requests. Wait the number of seconds in the `Retry-After` header. |

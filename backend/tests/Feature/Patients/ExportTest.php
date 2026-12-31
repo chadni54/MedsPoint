@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature\Patients;
+
+use App\Domains\Patients\Models\Patient;
+use Illuminate\Support\Facades\DB;
+use ZipArchive;
+
+class ExportTest extends PatientsTestCase
+{
+    /** PAT-10, PAT-11, PAT-12 */
+    public function test_the_csv_has_the_matching_patients_and_the_export_is_recorded(): void
+    {
+        Patient::factory()->create(['full_name' => 'Active One', 'nhs_number' => '9990000018', 'mobile' => '+447700900123']);
+        Patient::factory()->inactive()->create(['full_name' => 'Inactive One']);
+        Patient::factory()->create(['linked_to_patient_id' => Patient::query()->first()->id, 'full_name' => 'Linked One']);
+
+        $response = $this->browser->post('/api/v1/patients/export', ['format' => 'csv', 'status' => 'active'])->assertOk();
+        $csv = $response->streamedContent();
+
+        $this->assertStringContainsString('"Active One","999 000 0018","07700 900123"', $csv);
+        $this->assertStringNotContainsString('Inactive One', $csv);
+        $this->assertStringNotContainsString('Linked One', $csv);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+
+        $log = DB::table('patient_exports')->sole();
+        $this->assertSame([$this->user->id, 'csv', 1], [$log->user_id, $log->format, $log->row_count]);
+        $this->assertSame(['status' => 'active'], json_decode($log->filters, true));
+    }
+
+    public function test_formulas_are_not_run_by_excel(): void
+    {
+        foreach (['=HYPERLINK("http://example.com")', '+1', '-1', '@SUM(A1)'] as $name) {
+            Patient::factory()->create(['full_name' => $name]);
+        }
+
+        $csv = $this->browser->post('/api/v1/patients/export', ['format' => 'csv'])->streamedContent();
+
+        $this->assertStringContainsString('"\'=HYPERLINK(""http://example.com"")"', $csv);
+        $this->assertSame(0, preg_match('/(^|,)"?[=+\-@]/m', $csv));
+    }
+
+    public function test_the_excel_file_opens_and_holds_text(): void
+    {
+        Patient::factory()->create(['full_name' => '=1+1 <b>&"\' Zoë']);
+
+        $content = $this->browser->post('/api/v1/patients/export', ['format' => 'xlsx'])->assertOk()->streamedContent();
+        $path = tempnam(sys_get_temp_dir(), 'test');
+        file_put_contents($path, $content);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $sheet = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
+        $zip->close();
+        unlink($path);
+
+        $this->assertCount(2, $sheet->sheetData->row);
+        $this->assertSame('=1+1 <b>&"\' Zoë', (string) $sheet->sheetData->row[1]->c[1]->is->t);
+        $this->assertSame('inlineStr', (string) $sheet->sheetData->row[1]->c[1]['t']);
+    }
+
+    public function test_nothing_to_export_and_wrong_formats_are_refused(): void
+    {
+        $this->browser->post('/api/v1/patients/export', ['format' => 'csv'])
+            ->assertUnprocessable()->assertJsonPath('message', 'No patients match these filters.');
+        $this->browser->post('/api/v1/patients/export', ['format' => 'pdf'])->assertUnprocessable();
+        $this->assertDatabaseCount('patient_exports', 0);
+    }
+
+    public function test_an_export_permission_does_not_show_full_nhs_numbers(): void
+    {
+        DB::table('user_type_permissions')->insert(['user_type' => 'dispatcher', 'permission_code' => 'patients.export']);
+        Patient::factory()->create(['nhs_number' => '9990000018']);
+        [, $dispatcher] = $this->signIn('dispatcher');
+
+        $csv = $dispatcher->post('/api/v1/patients/export', ['format' => 'csv'])->streamedContent();
+
+        $this->assertStringContainsString('*** *** 0018', $csv);
+        $this->assertStringNotContainsString('999 000', $csv);
+    }
+
+    public function test_exports_are_limited(): void
+    {
+        config(['patients.limits.exports_per_minute' => 1]);
+
+        $this->browser->post('/api/v1/patients/export', ['format' => 'pdf'])->assertUnprocessable();
+        $this->browser->post('/api/v1/patients/export', ['format' => 'pdf'])->assertTooManyRequests();
+    }
+}

@@ -4,6 +4,7 @@ use App\Domains\Authentication\Commands\CreateAdministrator;
 use App\Domains\Authentication\Middleware\EnsureStaffSession;
 use App\Domains\Authentication\Middleware\RequireWebsite;
 use App\Shared\Exceptions\Handler as ApiExceptionHandler;
+use App\Shared\Exceptions\QueryExceptionReporter;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withCommands([CreateAdministrator::class])
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->report(new QueryExceptionReporter);
         $exceptions->render(
             fn (Throwable $e, Request $request) => app(ApiExceptionHandler::class)->render($e, $request)
         );

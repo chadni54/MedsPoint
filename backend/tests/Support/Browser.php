@@ -34,6 +34,17 @@ class Browser
         return $this->send('POST', $uri, $data, $server);
     }
 
+    /** @param array<string, mixed> $data */
+    public function patch(string $uri, array $data = []): TestResponse
+    {
+        return $this->send('PATCH', $uri, $data);
+    }
+
+    public function delete(string $uri): TestResponse
+    {
+        return $this->send('DELETE', $uri);
+    }
+
     public function login(string $email, string $password = 'correct-horse', bool $remember = false): TestResponse
     {
         return $this->post('/api/v1/auth/login', compact('email', 'password', 'remember'));

@@ -1,10 +1,6 @@
 <template>
   <header class="border-b border-slate-200 bg-white">
-    <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-      <RouterLink :to="{ name: 'dashboard' }" class="flex items-center gap-2 text-lg font-semibold">
-        <img src="/favicon.svg" alt="" class="h-8 w-8" />
-        MedsPoint
-      </RouterLink>
+    <div class="flex h-16 items-center justify-end px-6">
       <div class="flex items-center gap-5 text-sm">
         <p v-if="error" role="alert" class="text-red-800">{{ error }}</p>
         <p v-if="authStore.user" class="text-right leading-tight">

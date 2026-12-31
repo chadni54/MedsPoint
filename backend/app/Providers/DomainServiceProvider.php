@@ -15,6 +15,7 @@ class DomainServiceProvider extends ServiceProvider
      */
     protected array $domains = [
         'Authentication',
+        'Patients',
     ];
 
     public function boot(): void
