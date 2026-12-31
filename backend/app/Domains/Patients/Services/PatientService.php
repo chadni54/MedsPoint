@@ -78,10 +78,15 @@ class PatientService
     /** @return LengthAwarePaginator<int, PatientChange> Changes of the linked records are included. */
     public function changes(string $id, int $page): LengthAwarePaginator
     {
-        $patient = $this->mainRecord($id);
-        $ids = [$patient->id, ...$patient->linkedRecords()->pluck('id')];
+        return $this->changes->page($this->profileIds($id), $page, config('patients.changes.per_page'));
+    }
 
-        return $this->changes->page($ids, $page, config('patients.changes.per_page'));
+    /** @return list<string> The main record first, then the records linked to it. */
+    public function profileIds(string $id): array
+    {
+        $patient = $this->mainRecord($id);
+
+        return [$patient->id, ...$patient->linkedRecords()->pluck('id')];
     }
 
     /**

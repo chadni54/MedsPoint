@@ -6,6 +6,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientFilters;
 use App\Domains\Patients\Support\UkMobile;
 use App\Models\User;
+use App\Shared\Support\LikeSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -134,10 +135,10 @@ class PatientRepository
     /** @param Builder<Patient> $query */
     private function search(Builder $query, PatientFilters $filters): void
     {
-        $text = $this->escapeLike(Patient::nameKey($filters->search));
+        $text = Patient::nameKey($filters->search);
 
-        $this->orLike($query, 'name_key', "%{$text}%");
-        $this->orLike($query, 'email', "%{$text}%");
+        LikeSearch::orContains($query, 'name_key', $text);
+        LikeSearch::orContains($query, 'email', $text);
 
         $digits = preg_replace('/\D/', '', $filters->search);
 
@@ -146,27 +147,11 @@ class PatientRepository
         }
 
         foreach (UkMobile::searchPatterns($digits) as $pattern) {
-            $this->orLike($query, 'mobile', $pattern);
+            LikeSearch::orLike($query, 'mobile', $pattern);
         }
 
         if ($filters->searchesNhsNumber) {
-            $this->orLike($query, 'nhs_number', "%{$digits}%");
+            LikeSearch::orContains($query, 'nhs_number', $digits);
         }
-    }
-
-    /**
-     * SQLite has no escape character unless one is named.
-     *
-     * @param  Builder<Patient>  $query
-     * @param  'name_key'|'email'|'mobile'|'nhs_number'  $column  Never user input.
-     */
-    private function orLike(Builder $query, string $column, string $pattern): void
-    {
-        $query->orWhereRaw("{$column} like ? escape '!'", [$pattern]);
-    }
-
-    private function escapeLike(string $text): string
-    {
-        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $text);
     }
 }

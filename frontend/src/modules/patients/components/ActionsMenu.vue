@@ -20,8 +20,12 @@
     <li v-if="authStore.can('patients.edit')">
       <RouterLink :to="{ name: 'patient-edit', params: { id: patient.id } }" :class="ITEM">Edit patient</RouterLink>
     </li>
-    <!-- These open when the Orders, GP requests and Deliveries modules are built. -->
-    <li v-for="label in ['Enter prescription order', 'Create GP request', 'Create delivery request']" :key="label">
+    <li v-if="authStore.can('gp_requests.edit')">
+      <RouterLink v-if="canRequest(patient)" :to="{ name: 'gp-request-add', params: { patientId: patient.id } }" :class="ITEM">Create GP request</RouterLink>
+      <button v-else type="button" disabled :title="requestRefusal(patient)" :class="ITEM">Create GP request</button>
+    </li>
+    <!-- These open when the Orders and Deliveries modules are built. -->
+    <li v-for="label in ['Enter prescription order', 'Create delivery request']" :key="label">
       <button type="button" disabled title="Not available yet" :class="ITEM">{{ label }}</button>
     </li>
     <li v-if="authStore.can('patients.change_status')">
@@ -36,6 +40,7 @@
 import { ref, useId } from 'vue';
 import { EllipsisHorizontalIcon } from '@heroicons/vue/20/solid';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
+import { requestRefusal } from '@/modules/patients/labels';
 
 const ITEM =
   'block w-full px-4 py-2 text-left enabled:cursor-pointer hover:bg-slate-100 focus-visible:bg-slate-100 disabled:bg-white disabled:text-slate-500';
@@ -46,6 +51,7 @@ defineProps({ patient: { type: Object, required: true } });
 const emit = defineEmits(['change-status']);
 
 const authStore = useAuthStore();
+const canRequest = (patient) => !requestRefusal(patient);
 const id = useId();
 const menu = ref(null);
 

@@ -37,6 +37,12 @@ Every response has the same shape:
 - Take numbers for codes such as PT-1001 from `NumberSequence::next()`, inside the transaction that saves the record.
 - Send an NHS number only through `NhsNumber::for($request, …)`, which masks it for people without the permission. Never put one in a web address or a log.
 
+## Building on the GP requests module
+
+- Start a request with `GpRequestService::create()`, which refuses eRD and inactive patients.
+- The Orders module fills `SupplyEndDates::of()`. Grouping by end date and the "Too early" warning then work without other changes. It also refuses a corrected decision once an order exists: see `GpDecisionService::save()`.
+- Send patient details to a GP only through `GpMailer`. It accepts nothing but the encrypted nhs.net account on a live system.
+
 ## Authentication
 
 Staff use a Sanctum session cookie ([decision 0001](decisions/0001-cookie-sessions-for-staff.md)). Limits and times are in `backend/config/authentication.php`.
@@ -56,7 +62,8 @@ Create the first Administrator with `php artisan medspoint:create-admin`.
 - Serve both sites over HTTPS under one parent domain. Set `SESSION_DOMAIN`, `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS`.
 - Set `APP_ENV=production` and `APP_DEBUG=false`. The session cookie is then sent only over HTTPS.
 - Behind a load balancer or proxy, configure Laravel's trusted proxies. Otherwise everyone appears to share one address, and 20 failed sign ins refuse everybody.
-- Keep a queue worker running (`php artisan queue:work`). Reset emails wait for it.
+- Keep a queue worker running (`php artisan queue:work`). Reset emails and emails to GPs wait for it.
+- Set `GP_REQUESTS_MAILER=nhsmail` and the `NHSMAIL_` settings for emails to GPs. Without them Medspoint refuses to send, and staff use the GP online portal.
 - Set real mail settings. The `log` mailer writes reset links to the log file, so use it only for development.
 
 Endpoints are documented in [API.md](API.md).

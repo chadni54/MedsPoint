@@ -3,7 +3,7 @@ import { useRouter } from 'vue-router';
 import { patientService } from '@/modules/patients/services/patientService';
 
 /** Loads the patient of the page. A linked record's ID moves on to its main record. */
-export function usePatient(id, routeName) {
+export function usePatient(id, routeName, param = 'id') {
   const router = useRouter();
   const patient = ref(null);
   const loadError = ref('');
@@ -16,7 +16,7 @@ export function usePatient(id, routeName) {
       if (requestedId !== id()) return;
       patient.value = data.data.patient;
       if (patient.value.id !== requestedId) {
-        await router.replace({ name: routeName, params: { id: patient.value.id } });
+        await router.replace({ name: routeName, params: { [param]: patient.value.id }, query: router.currentRoute.value.query });
       }
     } catch (error) {
       if (requestedId !== id()) return;

@@ -23,8 +23,11 @@
           {{ isActive ? 'Mark inactive' : 'Make active' }}
         </button>
         <RouterLink v-if="canEdit" :to="{ name: 'patient-edit', params: { id: patient.id } }" class="btn-outline">Edit patient</RouterLink>
+        <template v-if="authStore.can('gp_requests.edit')">
+          <button v-if="requestRefusal(patient)" type="button" class="btn-outline" disabled :title="requestRefusal(patient)">Create GP request</button>
+          <RouterLink v-else :to="{ name: 'gp-request-add', params: { patientId: patient.id } }" class="btn-outline">Create GP request</RouterLink>
+        </template>
         <!-- These open when their modules are built. Then they need an active patient, and a delivery needs an address. -->
-        <button type="button" class="btn-outline" disabled :title="blockedReason">Create GP request</button>
         <button type="button" class="btn-outline" disabled :title="hasAddress ? blockedReason : 'Blocked until an address is added'">
           Create delivery request
         </button>
@@ -114,6 +117,7 @@
     </div>
     <div id="tab-panel" role="tabpanel" :aria-labelledby="`tab-${openTab}`" class="mt-5">
       <ChangeHistory v-if="openTab === 'changes'" :patient="patient" />
+      <PatientRequests v-else-if="openTab === 'gp-requests'" :key="patient.id" :patient-id="patient.id" />
       <!-- Each module replaces its empty text with its own list. -->
       <div v-else class="card px-6 py-10 text-center">
         <p class="font-semibold">{{ currentTab.empty }}</p>
@@ -138,10 +142,12 @@
 
 <script setup>
 import { computed, nextTick, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { ExclamationTriangleIcon } from '@heroicons/vue/16/solid';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
+import PatientRequests from '@/modules/gp-requests/components/PatientRequests.vue';
 import AddressDialog from '@/modules/patients/components/AddressDialog.vue';
 import ChangeHistory from '@/modules/patients/components/ChangeHistory.vue';
 import LinkDialog from '@/modules/patients/components/LinkDialog.vue';
@@ -149,17 +155,16 @@ import PatientFlags from '@/modules/patients/components/PatientFlags.vue';
 import StatusBadge from '@/modules/patients/components/StatusBadge.vue';
 import StatusDialog from '@/modules/patients/components/StatusDialog.vue';
 import { usePatient } from '@/modules/patients/composables';
-import { PRESCRIPTION_TYPES, addressLine } from '@/modules/patients/labels';
+import { INACTIVE, PRESCRIPTION_TYPES, addressLine, requestRefusal } from '@/modules/patients/labels';
 import { patientService } from '@/modules/patients/services/patientService';
 import { useFlashStore } from '@/stores/flash';
 import { formatDate, formatDayOf, formatMobile, formatNhsNumber } from '@/utils/format';
 
 const LINK = 'text-link cursor-pointer text-sm';
-const INACTIVE = 'This patient is inactive. Make the patient active first.';
-const TABS = [
+const ALL_TABS = [
   { id: 'orders', label: 'Orders', empty: 'No orders yet' },
   { id: 'deliveries', label: 'Deliveries', empty: 'No deliveries yet' },
-  { id: 'gp-requests', label: 'GP requests', empty: 'No GP requests yet' },
+  { id: 'gp-requests', label: 'GP requests', permission: 'gp_requests.view' },
   { id: 'reminders', label: 'Reminders', empty: 'No reminders yet' },
   { id: 'messages', label: 'Messages', empty: 'No messages yet' },
   { id: 'changes', label: 'Change history' },
@@ -171,7 +176,9 @@ const authStore = useAuthStore();
 const flash = useFlashStore();
 const { patient, loadError, load } = usePatient(() => props.id, 'patient');
 
-const openTab = ref('orders');
+const TABS = ALL_TABS.filter((tab) => !tab.permission || authStore.can(tab.permission));
+// Other pages can open a tab, such as ?tab=gp-requests after a request was sent.
+const openTab = ref(TABS.find((tab) => tab.id === useRoute().query.tab)?.id ?? 'orders');
 const dialog = ref(null);
 // The address or linked record that the open dialog is about.
 const chosen = ref(null);

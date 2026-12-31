@@ -49,6 +49,22 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        // The pharmacy's nhs.net account. Only GP requests use it, because they hold patient
+        // details. Other emails go through the default mailer.
+        'nhsmail' => [
+            'transport' => 'smtp',
+            'scheme' => 'smtp',
+            'host' => env('NHSMAIL_HOST'),
+            'port' => env('NHSMAIL_PORT', 587),
+            'username' => env('NHSMAIL_USERNAME'),
+            'password' => env('NHSMAIL_PASSWORD'),
+            // Without this, a server that offers no encryption would get the email as plain text.
+            'require_tls' => true,
+            // Much shorter than the queue's retry_after, so a slow send is not started twice.
+            'timeout' => 20,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],

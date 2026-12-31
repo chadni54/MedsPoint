@@ -5,6 +5,8 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
 import { useFlashStore } from '@/stores/flash';
 import { localRedirect } from '@/utils/localRedirect';
+import { gpRequestRoutes } from '@/modules/gp-requests/routes';
+import { medicineRoutes } from '@/modules/medicines/routes';
 import { patientRoutes } from '@/modules/patients/routes';
 import { setSessionEndedHandler } from '@/services/api';
 
@@ -63,6 +65,8 @@ const router = createRouter({
           meta: { title: 'Dashboard' },
         },
         ...patientRoutes,
+        ...gpRequestRoutes,
+        ...medicineRoutes,
         {
           path: ':pathMatch(.*)*',
           name: 'not-found',

@@ -79,6 +79,11 @@ class GpSurgeryService
         return $id === null ? null : $this->surgeries->find($id)?->name;
     }
 
+    public function surgeryEmail(string $id): ?string
+    {
+        return $this->surgeries->find($id)?->email;
+    }
+
     public function gpName(?string $id): ?string
     {
         return $id === null ? null : $this->surgeries->findGp($id)?->full_name;

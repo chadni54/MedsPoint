@@ -47,3 +47,11 @@ export const changeSource = ({ source }) => SOURCES[source] ?? source;
 export const changeValue = (field, value) => (value === null ? '(empty)' : (FORMATS[field]?.(value) ?? value));
 
 export const addressLine = ({ address, postcode }) => `${address}, ${postcode}`;
+
+export const INACTIVE = 'This patient is inactive. Make the patient active first.';
+
+/** Why this patient cannot have a GP request. Empty when they can. */
+export function requestRefusal({ prescription_type: type, status }) {
+  if (status !== 'active') return INACTIVE;
+  return type === 'erd' ? 'No GP request is needed. The NHS releases each batch on schedule.' : '';
+}

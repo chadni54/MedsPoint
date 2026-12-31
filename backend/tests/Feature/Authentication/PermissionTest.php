@@ -23,7 +23,10 @@ class PermissionTest extends TestCase
 
     public function test_each_user_type_has_the_agreed_codes(): void
     {
-        $dispatcher = ['patients.change_status', 'patients.edit', 'patients.link', 'patients.view', 'riders.manage', 'riders.reset_pin'];
+        $dispatcher = [
+            'gp_requests.decide', 'gp_requests.edit', 'gp_requests.view',
+            'patients.change_status', 'patients.edit', 'patients.link', 'patients.view', 'riders.manage', 'riders.reset_pin',
+        ];
         $pharmacy = [...$dispatcher, 'patients.export', 'patients.view_nhs_number'];
         $administrator = [...$pharmacy, 'activity_logs.view', 'permissions.manage', 'settings.manage', 'users.manage'];
 
