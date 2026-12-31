@@ -11,19 +11,26 @@ class LoginRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge(['email' => $this->string('email')->lower()->toString()]);
-    }
-
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email', 'max:255'],
-            'password' => ['required', 'string'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:254'],
+            'password' => ['bail', 'required', 'string', 'max:'.config('authentication.password.max')],
+            'remember' => ['boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.*' => 'Enter a valid email address.',
+            'password.*' => 'Enter your password.',
         ];
     }
 }

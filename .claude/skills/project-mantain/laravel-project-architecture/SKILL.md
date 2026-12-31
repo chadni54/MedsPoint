@@ -25,7 +25,7 @@ Read `docs/architecture.md` first; it is the source of truth. In short:
 - `backend/` is a JSON API. Business modules are in `app/Domains/<Name>/`, shared code in `app/Shared/`.
 - Requests flow Controller -> Service -> Repository -> Model. This layering is the agreed convention, so new modules follow it. Do not add further layers or interfaces without a reason.
 - Module routes load through `DomainServiceProvider` under `/api/v1`. Responses use `ApiResponse`.
-- `frontend/` is a separate Vue app using Bearer tokens.
+- `frontend/` is a separate Vue app. Staff sign in with a Sanctum session cookie.
 
 If the code and the document disagree, report it.
 

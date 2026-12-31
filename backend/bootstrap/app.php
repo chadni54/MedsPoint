@@ -1,5 +1,8 @@
 <?php
 
+use App\Domains\Authentication\Commands\CreateAdministrator;
+use App\Domains\Authentication\Middleware\EnsureStaffSession;
+use App\Domains\Authentication\Middleware\RequireWebsite;
 use App\Shared\Exceptions\Handler as ApiExceptionHandler;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,7 +25,16 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // API only: there is no login page to redirect guests to.
         $middleware->redirectGuestsTo(fn () => null);
+
+        // Cookie sessions and CSRF checks for requests from the website.
+        $middleware->statefulApi();
+
+        $middleware->alias([
+            'website' => RequireWebsite::class,
+            'staff' => EnsureStaffSession::class,
+        ]);
     })
+    ->withCommands([CreateAdministrator::class])
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(
             fn (Throwable $e, Request $request) => app(ApiExceptionHandler::class)->render($e, $request)

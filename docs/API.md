@@ -15,10 +15,16 @@ Send these headers:
 ```
 Accept: application/json
 Content-Type: application/json
-Authorization: Bearer <token>
+X-XSRF-TOKEN: <value of the XSRF-TOKEN cookie, URL decoded>
 ```
 
-`Authorization` is needed only where Access is "token". Get a token from [login or register](modules/Authentication.md). It expires after `SANCTUM_EXPIRATION` minutes (720 by default).
+Staff use a session cookie, which scripts cannot read. Send cookies with every request (`withCredentials` in Axios).
+
+1. Before the first `POST`, `PUT`, `PATCH` or `DELETE`, call `GET /sanctum/csrf-cookie`. It sets the `XSRF-TOKEN` cookie.
+2. Send that value in `X-XSRF-TOKEN` on requests that change data. Axios does this by itself. If the answer is `419`, get a new cookie and try again.
+3. [Log in](modules/Authentication.md).
+
+This works only from the addresses in `CORS_ALLOWED_ORIGINS`. "Staff session" under Access means that a signed-in staff member is needed.
 
 ## Responses
 
@@ -36,9 +42,10 @@ Error. `errors` appears only for validation errors, and `code` only for some err
 
 | Status | Meaning |
 | --- | --- |
-| `401` | No valid token. `code` is `UNAUTHENTICATED`. |
+| `401` | Not signed in, or the session ended: `code` is `UNAUTHENTICATED`. Wrong sign in details: `INVALID_CREDENTIALS`. |
 | `403` | Signed in, but not allowed. |
 | `404` | Not found. |
+| `419` | The CSRF token is missing or old. |
 | `422` | Validation failed. See `errors`. |
 | `429` | Too many requests. Wait the number of seconds in the `Retry-After` header. |
 | `500` | Server error. |

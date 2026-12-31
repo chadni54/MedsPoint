@@ -2,9 +2,11 @@
 
 namespace App\Domains\Authentication\Resources;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/** @mixin User */
 class AuthenticatedUserResource extends JsonResource
 {
     /**
@@ -14,10 +16,10 @@ class AuthenticatedUserResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'name' => $this->name,
+            'full_name' => $this->full_name,
             'email' => $this->email,
-            'email_verified' => $this->email_verified_at !== null,
-            'created_at' => $this->created_at,
+            'user_type' => ['code' => $this->type->code, 'name' => $this->type->name],
+            'permissions' => $this->permissionCodes(),
         ];
     }
 }

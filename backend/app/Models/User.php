@@ -2,49 +2,99 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Domains\Authentication\Enums\UserStatus;
+use App\Domains\Authentication\Models\UserType;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, HasUuids, Notifiable;
 
     /**
-     * The attributes that are mass assignable.
+     * User type, status and password decide what a person can do, so they are never
+     * mass assignable. Services set them with forceFill().
      *
      * @var list<string>
      */
     protected $fillable = [
-        'name',
+        'full_name',
         'email',
-        'password',
+        'phone',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $hidden = [
         'password',
-        'remember_token',
     ];
 
+    /** "Remember me" is a longer session, not Laravel's remember cookie. */
+    protected $rememberTokenName = '';
+
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'status' => UserStatus::class,
+            'locked_until' => 'datetime',
+            'last_login_at' => 'datetime',
         ];
+    }
+
+    /** @return Attribute<?string, ?string> */
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => $value === null ? null : self::normalizeEmail($value));
+    }
+
+    public static function normalizeEmail(string $email): string
+    {
+        return Str::lower(trim($email));
+    }
+
+    /** @return BelongsTo<UserType, $this> */
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(UserType::class, 'user_type', 'code');
+    }
+
+    public function canUseWebPanel(): bool
+    {
+        return $this->status === UserStatus::Active && $this->type->signsInToWebPanel();
+    }
+
+    public function isSignInBlocked(): bool
+    {
+        return $this->locked_until?->isFuture() ?? false;
+    }
+
+    /** @return list<string> */
+    public function permissionCodes(): array
+    {
+        return DB::table('user_type_permissions')
+            ->where('user_type', $this->user_type)
+            ->orderBy('permission_code')
+            ->pluck('permission_code')
+            ->all();
+    }
+
+    public function hasPermission(string $code): bool
+    {
+        return DB::table('user_type_permissions')
+            ->where('user_type', $this->user_type)
+            ->where('permission_code', $code)
+            ->exists();
     }
 }

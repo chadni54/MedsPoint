@@ -2,7 +2,7 @@
 
 return [
 
-    'paths' => ['api/*'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie'],
 
     'allowed_methods' => ['*'],
 
@@ -19,7 +19,7 @@ return [
 
     'max_age' => 0,
 
-    // Auth uses Bearer tokens, so cookies are never sent cross-origin.
-    'supports_credentials' => false,
+    // The website signs in with a session cookie. Never use '*' as an allowed origin.
+    'supports_credentials' => true,
 
 ];

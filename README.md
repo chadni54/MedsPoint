@@ -15,6 +15,9 @@ On a fresh clone, the first run creates `backend\.env`. Fill in the MySQL settin
 - API: served by Herd at http://medspoint-api.test
 - Website: `cd frontend`, then `npm run dev`, and open http://localhost:5174
 
+- Emails: `cd backend`, then `php artisan queue:work`. Reset links are written to `storage\logs\laravel.log`.
+- First Administrator: `cd backend`, then `php artisan medspoint:create-admin`
+
 ## Test
 
 ```powershell

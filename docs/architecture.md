@@ -31,6 +31,24 @@ Every response has the same shape:
 
 ## Authentication
 
-Sanctum Bearer tokens. The Vue app keeps the token in `localStorage`; it expires after `SANCTUM_EXPIRATION` minutes.
+Staff use a Sanctum session cookie ([decision 0001](decisions/0001-cookie-sessions-for-staff.md)). Limits and times are in `backend/config/authentication.php`.
+
+Protect an admin panel route like this. `staff` checks the account and the session's time limits, and `can:` checks a permission code from the database:
+
+```php
+Route::middleware(['auth:sanctum', 'staff', 'throttle:api', 'can:patients.export'])
+```
+
+In the website, `authStore.can('patients.export')` hides what the user cannot open. The server check is the real one.
+
+Create the first Administrator with `php artisan medspoint:create-admin`.
+
+### Going live
+
+- Serve both sites over HTTPS under one parent domain. Set `SESSION_DOMAIN`, `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS`.
+- Set `APP_ENV=production` and `APP_DEBUG=false`. The session cookie is then sent only over HTTPS.
+- Behind a load balancer or proxy, configure Laravel's trusted proxies. Otherwise everyone appears to share one address, and 20 failed sign ins refuse everybody.
+- Keep a queue worker running (`php artisan queue:work`). Reset emails wait for it.
+- Set real mail settings. The `log` mailer writes reset links to the log file, so use it only for development.
 
 Endpoints are documented in [API.md](API.md).

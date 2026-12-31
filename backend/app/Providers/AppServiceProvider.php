@@ -2,27 +2,60 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\NotPwnedVerifier;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Laravel waits 30 seconds for the leaked password service. That is too long for a form.
+        $this->app->extend(
+            UncompromisedVerifier::class,
+            fn ($verifier, $app) => new NotPwnedVerifier($app[HttpFactory::class], 3),
+        );
     }
 
     public function boot(): void
     {
+        // The store must keep a session for as long as "Remember me" allows.
+        // EnsureStaffSession applies the shorter idle limit.
+        config(['session.lifetime' => config('authentication.session.remember_days') * 24 * 60]);
+
+        $this->definePermissionChecks();
+        $this->defineRateLimits();
+    }
+
+    /** Permission codes such as "patients.export" work in Gate, can() and the "can:" middleware. */
+    private function definePermissionChecks(): void
+    {
+        Gate::before(function (User $user, string $ability) {
+            if (! str_contains($ability, '.')) {
+                return null;
+            }
+
+            return $user->hasPermission($ability)
+                ? Response::allow()
+                : Response::deny('You do not have access to this page.');
+        });
+    }
+
+    private function defineRateLimits(): void
+    {
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
             ->by($request->user()?->id ?: $request->ip()));
 
-        RateLimiter::for('auth-login', fn (Request $request) => Limit::perMinute(5)
-            ->by(mb_strtolower($request->string('email')->toString()).'|'.$request->ip()));
-
-        RateLimiter::for('auth-register', fn (Request $request) => Limit::perMinute(5)
-            ->by($request->ip()));
+        RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinutes(
+            config('authentication.reset_link.address_minutes'),
+            config('authentication.reset_link.address_max_requests'),
+        )->by($request->ip()));
     }
 }

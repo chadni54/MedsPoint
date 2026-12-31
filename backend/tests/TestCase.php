@@ -2,9 +2,24 @@
 
 namespace Tests;
 
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 
 abstract class TestCase extends BaseTestCase
 {
-    //
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Tests never call outside services. "leaked-password" stands for a leaked one.
+        Http::preventStrayRequests();
+        $this->app->extend(UncompromisedVerifier::class, fn () => new class implements UncompromisedVerifier
+        {
+            public function verify($data): bool
+            {
+                return $data['value'] !== 'leaked-password';
+            }
+        });
+    }
 }
