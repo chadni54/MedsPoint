@@ -6,4 +6,5 @@ export const medicineService = {
   all: () => api.get('/medicines'),
   add: (payload) => api.post('/medicines', payload),
   update: (id, payload) => api.patch(`/medicines/${id}`, payload),
+  changeStock: (id, quantity, seenQuantity) => api.put(`/medicines/${id}/stock`, { stock_quantity: quantity, seen_quantity: seenQuantity }),
 };

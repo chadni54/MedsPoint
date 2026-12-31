@@ -39,6 +39,7 @@ class GpRequestListResource extends JsonResource
             'rejections' => $this->when($this->status->hasRejection(), fn () => GpRequestItemResource::collection(
                 $this->items->whereNotNull('rejection_reason')->values(),
             )),
+            'order' => $this->order?->only(['id', 'order_code']),
             'is_patient_told' => $this->patient_told_at !== null,
         ];
     }

@@ -38,19 +38,22 @@ class PrivacyTest extends GpRequestsTestCase
     {
         $url = self::URL."/{$this->newRequest()->id}";
         $routes = [
-            'gp_requests.view' => [['post', self::URL.'/search'], ['get', $url], ['get', "{$url}/sends"], ['get', '/api/v1/medicines']],
+            'gp_requests.view' => [['post', self::URL.'/search'], ['get', $url], ['get', "{$url}/sends"]],
             'gp_requests.edit' => [
                 ['post', self::URL], ['patch', $url], ['post', "{$url}/send"], ['post', "{$url}/mark-sent"], ['post', "{$url}/copy"],
             ],
             'gp_requests.decide' => [['put', "{$url}/decision"], ['post', "{$url}/patient-told"]],
-            'settings.manage' => [['post', '/api/v1/medicines'], ['patch', "/api/v1/medicines/{$this->medicine->id}"]],
+            'settings.manage' => [
+                ['post', '/api/v1/medicines'], ['patch', "/api/v1/medicines/{$this->medicine->id}"],
+                ['put', "/api/v1/medicines/{$this->medicine->id}/stock"],
+            ],
         ];
 
-        // A new route must be added above.
+        // A new route must be added above. GET /medicines has its own test, in MedicineTest.
         $registered = collect(Route::getRoutes()->getRoutes())->filter(
             fn ($route) => preg_match('/Domains\\\\(GpRequests|Medicines)\\\\/', $route->getActionName()) === 1,
         );
-        $this->assertCount(count(array_merge(...array_values($routes))), $registered);
+        $this->assertCount(count(array_merge(...array_values($routes))) + 1, $registered);
 
         $guest = new Browser($this);
         $guest->get('/sanctum/csrf-cookie');

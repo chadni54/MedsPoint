@@ -28,6 +28,18 @@ class MedicineRepository
         return Medicine::query()->findOrFail($id);
     }
 
+    /**
+     * Call inside a transaction: the rows stay locked until it ends. Always in one order, so
+     * that two orders with the same medicines cannot block each other for good.
+     *
+     * @param  list<string>  $ids
+     * @return Collection<string, Medicine> By ID.
+     */
+    public function lockMany(array $ids): Collection
+    {
+        return Medicine::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+    }
+
     /** @param array<string, mixed> $attributes */
     public function save(Medicine $medicine, array $attributes): Medicine
     {

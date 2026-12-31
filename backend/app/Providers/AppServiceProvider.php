@@ -43,10 +43,20 @@ class AppServiceProvider extends ServiceProvider
                 return null;
             }
 
-            return $user->hasPermission($ability)
-                ? Response::allow()
-                : Response::deny('You do not have access to this page.');
+            return $this->answer($user->hasPermission($ability));
         });
+
+        // The forms of both modules, and the page where the list is kept, need the medicines.
+        Gate::define('choose-medicines', fn (User $user) => $this->answer(
+            $user->hasPermission('gp_requests.view')
+                || $user->hasPermission('orders.edit')
+                || $user->hasPermission('settings.manage'),
+        ));
+    }
+
+    private function answer(bool $isAllowed): Response
+    {
+        return $isAllowed ? Response::allow() : Response::deny('You do not have access to this page.');
     }
 
     private function defineRateLimits(): void
@@ -60,6 +70,9 @@ class AppServiceProvider extends ServiceProvider
         }
 
         RateLimiter::for('gp-request-writes', fn (Request $request) => Limit::perMinute(config('gp_requests.limits.writes_per_minute'))
+            ->by($request->user()->id));
+
+        RateLimiter::for('order-writes', fn (Request $request) => Limit::perMinute(config('orders.limits.writes_per_minute'))
             ->by($request->user()->id));
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinutes(

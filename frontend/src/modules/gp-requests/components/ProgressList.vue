@@ -65,7 +65,8 @@ const laterSteps = computed(() => {
         : { title: 'Patient told', state: 'open', text: 'Not done yet' },
     );
   }
-  if (request.status !== 'rejected') steps.push({ title: 'Enter order', state: 'open', text: 'When the prescription arrives in RXWeb' });
+  if (request.order) steps.push({ title: 'Order entered', state: 'done', text: request.order.order_code });
+  else if (request.status !== 'rejected') steps.push({ title: 'Enter order', state: 'open', text: 'When the prescription arrives in RXWeb' });
   return steps;
 });
 

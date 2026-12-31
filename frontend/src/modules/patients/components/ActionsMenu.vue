@@ -24,10 +24,12 @@
       <RouterLink v-if="canRequest(patient)" :to="{ name: 'gp-request-add', params: { patientId: patient.id } }" :class="ITEM">Create GP request</RouterLink>
       <button v-else type="button" disabled :title="requestRefusal(patient)" :class="ITEM">Create GP request</button>
     </li>
-    <!-- These open when the Orders and Deliveries modules are built. -->
-    <li v-for="label in ['Enter prescription order', 'Create delivery request']" :key="label">
-      <button type="button" disabled title="Not available yet" :class="ITEM">{{ label }}</button>
+    <li v-if="authStore.can('orders.edit')">
+      <RouterLink v-if="patient.status === 'active'" :to="{ name: 'order-add', query: { patient: patient.id } }" :class="ITEM">Enter prescription order</RouterLink>
+      <button v-else type="button" disabled :title="INACTIVE" :class="ITEM">Enter prescription order</button>
     </li>
+    <!-- Opens when the Deliveries module is built. -->
+    <li><button type="button" disabled title="Not available yet" :class="ITEM">Create delivery request</button></li>
     <li v-if="authStore.can('patients.change_status')">
       <button type="button" :class="ITEM" @click="emit('change-status')">
         {{ patient.status === 'active' ? 'Mark inactive' : 'Make active' }}
@@ -40,7 +42,7 @@
 import { ref, useId } from 'vue';
 import { EllipsisHorizontalIcon } from '@heroicons/vue/20/solid';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
-import { requestRefusal } from '@/modules/patients/labels';
+import { INACTIVE, requestRefusal } from '@/modules/patients/labels';
 
 const ITEM =
   'block w-full px-4 py-2 text-left enabled:cursor-pointer hover:bg-slate-100 focus-visible:bg-slate-100 disabled:bg-white disabled:text-slate-500';

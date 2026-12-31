@@ -28,7 +28,7 @@ class Medicine extends Model
 
     protected function casts(): array
     {
-        return ['unit' => MedicineUnit::class, 'is_active' => 'boolean'];
+        return ['unit' => MedicineUnit::class, 'is_active' => 'boolean', 'stock_quantity' => 'integer'];
     }
 
     /** "Omeprazole 20 mg" */

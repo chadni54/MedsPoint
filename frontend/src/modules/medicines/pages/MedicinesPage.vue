@@ -2,7 +2,7 @@
   <header class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <h1 class="text-2xl font-semibold">Medicines</h1>
-      <p class="mt-1 text-sm text-slate-600">Staff choose from this list on a GP request. The name and strength are sent to the GP as written here.</p>
+      <p class="mt-1 text-sm text-slate-600">Staff choose from this list on a GP request and an order. The name and strength are sent to the GP as written here.</p>
     </div>
     <button type="button" class="btn-primary" @click="edit(null)">+ Add medicine</button>
   </header>
@@ -24,15 +24,17 @@
     <div class="card mt-4 overflow-x-auto">
       <table class="data-table">
         <thead>
-          <tr><th scope="col">Medicine</th><th scope="col">Strength</th><th scope="col">Unit</th><th scope="col">Status</th><th scope="col">Action</th></tr>
+          <tr><th scope="col">Medicine</th><th scope="col">Strength</th><th scope="col">Unit</th><th scope="col">In stock</th><th scope="col">Status</th><th scope="col">Action</th></tr>
         </thead>
         <tbody>
           <tr v-for="medicine in shown" :key="medicine.id">
             <td class="font-medium">{{ medicine.name }}</td>
             <td>{{ medicine.strength || '—' }}</td>
             <td>{{ medicine.unit }}</td>
+            <td>{{ medicine.stock_quantity }}</td>
             <td><StatusBadge :status="medicine.is_active ? 'active' : 'inactive'" /></td>
-            <td>
+            <td class="whitespace-nowrap">
+              <button type="button" class="btn-outline mr-2" :aria-label="`Change stock of ${medicine.name} ${medicine.strength}`" @click="counting = medicine">Change stock</button>
               <button type="button" class="btn-outline" :aria-label="`Edit ${medicine.name} ${medicine.strength}`" @click="edit(medicine)">Edit</button>
             </td>
           </tr>
@@ -45,12 +47,14 @@
   </template>
 
   <MedicineDialog v-if="isOpen" :medicine="editing" @saved="load" @close="isOpen = false" />
+  <StockDialog v-if="counting" :medicine="counting" @saved="load" @close="counting = null" />
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
 import MedicineDialog from '@/modules/medicines/components/MedicineDialog.vue';
+import StockDialog from '@/modules/medicines/components/StockDialog.vue';
 import { medicineService } from '@/modules/medicines/services/medicineService';
 import StatusBadge from '@/modules/patients/components/StatusBadge.vue';
 
@@ -59,6 +63,8 @@ const loadError = ref('');
 const search = ref('');
 const editing = ref(null);
 const isOpen = ref(false);
+// The medicine whose stock is changed.
+const counting = ref(null);
 
 const shown = computed(() => {
   const text = search.value.trim().toLowerCase();

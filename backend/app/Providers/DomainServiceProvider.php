@@ -18,6 +18,7 @@ class DomainServiceProvider extends ServiceProvider
         'Patients',
         'Medicines',
         'GpRequests',
+        'Orders',
     ];
 
     public function boot(): void

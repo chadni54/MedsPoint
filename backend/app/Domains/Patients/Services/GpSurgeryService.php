@@ -74,6 +74,12 @@ class GpSurgeryService
         return ['gp_surgery_id' => $surgery->id, 'gp_id' => $gp->id];
     }
 
+    /** Some surgeries have no GP saved. Then a form cannot ask for one. */
+    public function hasActiveGp(string $surgeryId): bool
+    {
+        return $this->surgeries->find($surgeryId)?->gps->contains('is_active', true) ?? false;
+    }
+
     public function surgeryName(?string $id): ?string
     {
         return $id === null ? null : $this->surgeries->find($id)?->name;

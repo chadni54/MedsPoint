@@ -7,6 +7,7 @@ import { useFlashStore } from '@/stores/flash';
 import { localRedirect } from '@/utils/localRedirect';
 import { gpRequestRoutes } from '@/modules/gp-requests/routes';
 import { medicineRoutes } from '@/modules/medicines/routes';
+import { orderRoutes } from '@/modules/orders/routes';
 import { patientRoutes } from '@/modules/patients/routes';
 import { setSessionEndedHandler } from '@/services/api';
 
@@ -66,6 +67,7 @@ const router = createRouter({
         },
         ...patientRoutes,
         ...gpRequestRoutes,
+        ...orderRoutes,
         ...medicineRoutes,
         {
           path: ':pathMatch(.*)*',

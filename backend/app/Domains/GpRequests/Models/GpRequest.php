@@ -2,15 +2,18 @@
 
 namespace App\Domains\GpRequests\Models;
 
+use App\Domains\GpRequests\Enums\ItemDecision;
 use App\Domains\GpRequests\Enums\ReplyChannel;
 use App\Domains\GpRequests\Enums\RequestSource;
 use App\Domains\GpRequests\Enums\RequestStatus;
 use App\Domains\GpRequests\Enums\SendMethod;
+use App\Domains\Orders\Models\Order;
 use App\Domains\Patients\Models\Gp;
 use App\Domains\Patients\Models\GpSurgery;
 use App\Domains\Patients\Models\Patient;
 use App\Models\User;
 use App\Shared\Support\UkDate;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -64,6 +67,18 @@ class GpRequest extends Model
     public function items(): HasMany
     {
         return $this->hasMany(GpRequestItem::class)->orderBy('position');
+    }
+
+    /** @return HasOne<Order, $this> The order that was entered for it. */
+    public function order(): HasOne
+    {
+        return $this->hasOne(Order::class);
+    }
+
+    /** @return Collection<int, GpRequestItem> The only medicines an order may have. */
+    public function approvedItems(): Collection
+    {
+        return $this->items->filter(fn (GpRequestItem $item) => $item->decision === ItemDecision::Approved)->values();
     }
 
     /** @return HasMany<GpRequestSend, $this> Newest first. */

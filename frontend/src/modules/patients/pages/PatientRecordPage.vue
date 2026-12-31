@@ -27,11 +27,14 @@
           <button v-if="requestRefusal(patient)" type="button" class="btn-outline" disabled :title="requestRefusal(patient)">Create GP request</button>
           <RouterLink v-else :to="{ name: 'gp-request-add', params: { patientId: patient.id } }" class="btn-outline">Create GP request</RouterLink>
         </template>
-        <!-- These open when their modules are built. Then they need an active patient, and a delivery needs an address. -->
+        <!-- Opens when the Deliveries module is built. Then it needs an active patient with an address. -->
         <button type="button" class="btn-outline" disabled :title="hasAddress ? blockedReason : 'Blocked until an address is added'">
           Create delivery request
         </button>
-        <button type="button" class="btn-primary" disabled :title="blockedReason">Enter order</button>
+        <template v-if="authStore.can('orders.edit')">
+          <RouterLink v-if="isActive" :to="{ name: 'order-add', query: { patient: patient.id } }" class="btn-primary">Enter order</RouterLink>
+          <button v-else type="button" class="btn-primary" disabled :title="INACTIVE">Enter order</button>
+        </template>
       </div>
     </header>
 
@@ -118,13 +121,15 @@
     <div id="tab-panel" role="tabpanel" :aria-labelledby="`tab-${openTab}`" class="mt-5">
       <ChangeHistory v-if="openTab === 'changes'" :patient="patient" />
       <PatientRequests v-else-if="openTab === 'gp-requests'" :key="patient.id" :patient-id="patient.id" />
+      <PatientOrders v-else-if="openTab === 'orders'" :key="patient.id" :patient-id="patient.id">
+        <template #empty>
+          Enter the order when the prescription arrives in RXWeb.
+          <template v-if="!hasAddress">Add an address before you create a delivery request.</template>
+        </template>
+      </PatientOrders>
       <!-- Each module replaces its empty text with its own list. -->
       <div v-else class="card px-6 py-10 text-center">
         <p class="font-semibold">{{ currentTab.empty }}</p>
-        <p v-if="openTab === 'orders'" class="mt-1 text-sm text-slate-600">
-          Enter the order when the prescription arrives in RXWeb.
-          <template v-if="!hasAddress">Add an address before you create a delivery request.</template>
-        </p>
       </div>
     </div>
 
@@ -148,6 +153,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
 import PatientRequests from '@/modules/gp-requests/components/PatientRequests.vue';
+import PatientOrders from '@/modules/orders/components/PatientOrders.vue';
 import AddressDialog from '@/modules/patients/components/AddressDialog.vue';
 import ChangeHistory from '@/modules/patients/components/ChangeHistory.vue';
 import LinkDialog from '@/modules/patients/components/LinkDialog.vue';
@@ -162,7 +168,7 @@ import { formatDate, formatDayOf, formatMobile, formatNhsNumber } from '@/utils/
 
 const LINK = 'text-link cursor-pointer text-sm';
 const ALL_TABS = [
-  { id: 'orders', label: 'Orders', empty: 'No orders yet' },
+  { id: 'orders', label: 'Orders', permission: 'orders.view' },
   { id: 'deliveries', label: 'Deliveries', empty: 'No deliveries yet' },
   { id: 'gp-requests', label: 'GP requests', permission: 'gp_requests.view' },
   { id: 'reminders', label: 'Reminders', empty: 'No reminders yet' },
@@ -178,7 +184,7 @@ const { patient, loadError, load } = usePatient(() => props.id, 'patient');
 
 const TABS = ALL_TABS.filter((tab) => !tab.permission || authStore.can(tab.permission));
 // Other pages can open a tab, such as ?tab=gp-requests after a request was sent.
-const openTab = ref(TABS.find((tab) => tab.id === useRoute().query.tab)?.id ?? 'orders');
+const openTab = ref(TABS.find((tab) => tab.id === useRoute().query.tab)?.id ?? TABS[0].id);
 const dialog = ref(null);
 // The address or linked record that the open dialog is about.
 const chosen = ref(null);

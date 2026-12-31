@@ -6,12 +6,13 @@ use App\Domains\GpRequests\Enums\RequestStatus;
 use App\Domains\GpRequests\Models\GpRequest;
 use App\Domains\GpRequests\Models\GpRequestItem;
 use App\Domains\GpRequests\Support\GpRequestFilters;
-use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PatientNameSearch;
 use App\Shared\Support\LikeSearch;
 use App\Shared\Support\UkDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
@@ -20,7 +21,7 @@ class GpRequestRepository
 {
     private const DETAILS = [
         'items', 'surgery', 'gp', 'patient.mainRecord', 'lastSend.sentBy', 'createdBy', 'decidedBy', 'patientToldBy',
-        'previousRequest', 'copies',
+        'previousRequest', 'copies', 'order',
     ];
 
     /**
@@ -37,7 +38,7 @@ class GpRequestRepository
             // GP-05: the longest wait first.
             ->when($filters->status === RequestStatus::Sent, fn (Builder $query) => $query->orderBy('sent_on')->orderBy('code_number'))
             ->when($filters->status !== RequestStatus::Sent, fn (Builder $query) => $query->orderByDesc('requested_at')->orderByDesc('code_number'))
-            ->with(['items', 'surgery', 'gp', 'patient.mainRecord', 'lastSend'])
+            ->with(['items', 'surgery', 'gp', 'patient.mainRecord', 'lastSend', 'order'])
             ->paginate($perPage, ['*'], 'page', $page);
     }
 
@@ -71,6 +72,36 @@ class GpRequestRepository
     public function lockOrFail(string $id): GpRequest
     {
         return GpRequest::query()->lockForUpdate()->findOrFail($id);
+    }
+
+    /**
+     * @param  list<string>  $patientIds
+     * @param  ?string  $orderId  An order that does not count.
+     * @return Collection<int, GpRequest> Newest first.
+     */
+    public function approvedWithoutOrder(array $patientIds, ?string $orderId): Collection
+    {
+        return GpRequest::query()
+            ->whereIn('patient_id', $patientIds)
+            ->whereIn('status', RequestStatus::WITH_APPROVAL)
+            ->whereDoesntHave('order', fn (Builder $order) => $order
+                ->when($orderId, fn (Builder $query, string $id) => $query->whereKeyNot($id)))
+            ->with('items')
+            ->orderByDesc('code_number')
+            ->get();
+    }
+
+    /**
+     * @param  bool  $lock  Inside a transaction. The medicines are locked too, because an
+     *                      ordinary read could still see an older decision.
+     */
+    public function approved(string $id, bool $lock): ?GpRequest
+    {
+        return GpRequest::query()
+            ->whereIn('status', RequestStatus::WITH_APPROVAL)
+            ->with(['items' => fn (Relation $items) => $lock ? $items->lockForUpdate() : $items])
+            ->when($lock, fn (Builder $query) => $query->lockForUpdate())
+            ->find($id);
     }
 
     /**
@@ -186,18 +217,6 @@ class GpRequestRepository
             fn (Builder $item) => LikeSearch::orContains($item, 'medicine_key', $text),
         ));
 
-        $byName = function (Builder $patients) use ($text): void {
-            $patients->where(function (Builder $patient) use ($text): void {
-                LikeSearch::orContains($patient, 'name_key', $text);
-                LikeSearch::orContains($patient, 'patient_code', $text);
-            });
-        };
-
-        // The name on the list is the one of the main record.
-        $query->orWhereIn('patient_id', Patient::query()->select('id')->where($byName))
-            ->orWhereIn('patient_id', Patient::query()->select('id')->whereIn(
-                'linked_to_patient_id',
-                Patient::query()->select('id')->where($byName),
-            ));
+        PatientNameSearch::orMatches($query, 'patient_id', $text);
     }
 }

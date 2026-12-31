@@ -17,6 +17,9 @@ enum RequestStatus: string
     /** The GP rejected at least one medicine. */
     public const WITH_REJECTION = [self::Rejected, self::PartlyApproved];
 
+    /** An order can be entered. */
+    public const WITH_APPROVAL = [self::Approved, self::PartlyApproved];
+
     public function label(): string
     {
         return match ($this) {

@@ -17,11 +17,17 @@ export const useFlashStore = defineStore('flash', () => {
     waitsForNextPage = false;
   }
 
+  /** Before a new step on the same page, so that an old message does not stay. */
+  function clear() {
+    message.value = null;
+    waitsForNextPage = false;
+  }
+
   /** Called by the router after each page change. */
   function pageChanged() {
     if (!waitsForNextPage) message.value = null;
     waitsForNextPage = false;
   }
 
-  return { message, show, showOnNextPage, pageChanged };
+  return { message, show, showOnNextPage, clear, pageChanged };
 });

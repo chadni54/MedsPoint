@@ -40,8 +40,16 @@ Every response has the same shape:
 ## Building on the GP requests module
 
 - Start a request with `GpRequestService::create()`, which refuses eRD and inactive patients.
-- The Orders module fills `SupplyEndDates::of()`. Grouping by end date and the "Too early" warning then work without other changes. It also refuses a corrected decision once an order exists: see `GpDecisionService::save()`.
+- `SupplyEndDates::of()` reads the end dates from the orders. `GpDecisionService::save()` refuses a corrected decision once an order exists.
 - Send patient details to a GP only through `GpMailer`. It accepts nothing but the encrypted nhs.net account on a live system.
+
+## Building on the Orders module
+
+- Orders and GP requests use each other. To avoid a circle, GP requests uses only `OrderLookup`, and Orders only `ApprovedRequests`.
+- Change stock only through `StockService`: `lock()`, then check the number, then `take()`, in one transaction. A transaction that locks medicines after an order uses `OrderAccess::TRIES`, because MySQL can stop one of two that wait for each other.
+- The Packages and Deliveries modules set `packed` with a barcode, `out_for_delivery`, `delivered` and `failed`. Add a service method for each step that locks the order, checks the status before it and records an event. Never accept a status from a request.
+- The Reminders module reads `orders.set_reminder` and `order_items.ends_on`. No reminder is planned or sent yet.
+- SQLite ignores row locks, so test changes to stock with MySQL too, on a separate database.
 
 ## Authentication
 

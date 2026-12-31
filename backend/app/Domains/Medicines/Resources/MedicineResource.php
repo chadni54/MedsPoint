@@ -20,6 +20,7 @@ class MedicineResource extends JsonResource
             'strength' => $this->strength,
             'unit' => $this->unit->value,
             'is_active' => $this->is_active,
+            'stock_quantity' => $this->stock_quantity,
         ];
     }
 }

@@ -9,7 +9,9 @@ use App\Domains\GpRequests\Models\GpRequest;
 use App\Domains\GpRequests\Models\GpRequestItem;
 use App\Domains\GpRequests\Repositories\GpRequestEventRepository;
 use App\Domains\GpRequests\Repositories\GpRequestRepository;
+use App\Domains\Orders\Services\OrderLookup;
 use App\Models\User;
+use App\Shared\Exceptions\ApiException;
 use App\Shared\Support\UkDate;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -21,11 +23,12 @@ class GpDecisionService
         private readonly GpRequestRepository $requests,
         private readonly GpRequestEventRepository $events,
         private readonly GpRequestAccess $access,
+        private readonly OrderLookup $orders,
     ) {}
 
     /**
-     * GP-35 to GP-40, and GP-45 for a correction. When the Orders module exists, refuse a
-     * correction once an order was entered for this request.
+     * GP-35 to GP-40, and GP-45 for a correction. Once an order was entered, its medicines are the
+     * approved ones, so the decision stays.
      *
      * @param  array{
      *     reply_date: string,
@@ -41,6 +44,14 @@ class GpDecisionService
 
             if ($request->status->canBeSent()) {
                 throw $this->access->wrongStatus($request);
+            }
+
+            if ($this->orders->existsForGpRequest($request->id)) {
+                throw new ApiException(
+                    'An order was entered for this request, so the decision cannot be changed.',
+                    409,
+                    errorCode: 'ORDER_ENTERED',
+                );
             }
 
             $this->checkReplyDate($request, $input['reply_date']);

@@ -30,10 +30,10 @@
           </template>
         </template>
         <RouterLink v-if="canDecide && gpRequest.status === 'sent'" :to="{ name: 'gp-request-decision', params }" class="btn-primary">Record decision</RouterLink>
-        <RouterLink v-if="canDecide && isDecided(gpRequest)" :to="{ name: 'gp-request-decision', params }" class="btn-outline">Correct decision</RouterLink>
+        <RouterLink v-if="canDecide && isDecided(gpRequest) && !gpRequest.order" :to="{ name: 'gp-request-decision', params }" class="btn-outline">Correct decision</RouterLink>
         <button v-if="canEdit && hasRejection(gpRequest)" type="button" class="btn-outline" :disabled="loading" @click="run(copy)">Create new request</button>
-        <!-- Opens when the Orders module is built, with only the approved medicines. -->
-        <button v-if="['approved', 'partly_approved'].includes(gpRequest.status)" type="button" class="btn-primary" disabled title="Not available yet">Enter order</button>
+        <RouterLink v-if="canEnterOrder(gpRequest) && authStore.can('orders.edit')" :to="enterOrder(gpRequest)" class="btn-primary">Enter order</RouterLink>
+        <RouterLink v-if="gpRequest.order && authStore.can('orders.view')" :to="{ name: 'order', params: { id: gpRequest.order.id } }" class="btn-outline">View order</RouterLink>
       </div>
     </header>
 
@@ -126,7 +126,7 @@ import RequestStatus from '@/modules/gp-requests/components/RequestStatus.vue';
 import SendsDialog from '@/modules/gp-requests/components/SendsDialog.vue';
 import WarningBox from '@/modules/gp-requests/components/WarningBox.vue';
 import { useGpRequest, useOpenPatientRequests, usePolling } from '@/modules/gp-requests/composables';
-import { FAILURES, REPLY_CHANNELS, SOURCES, gpName, hasRejection, isDecided } from '@/modules/gp-requests/labels';
+import { FAILURES, REPLY_CHANNELS, SOURCES, canEnterOrder, enterOrder, gpName, hasRejection, isDecided } from '@/modules/gp-requests/labels';
 import { gpRequestService } from '@/modules/gp-requests/services/gpRequestService';
 import { useFlashStore } from '@/stores/flash';
 import { formatDayOf, formatMobile, formatNhsNumber } from '@/utils/format';

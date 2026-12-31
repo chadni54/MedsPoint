@@ -9,6 +9,10 @@ use Illuminate\Contracts\Validation\ValidationRule;
 /** Notes are shown to people who may see only the last 4 digits. */
 class NoNhsNumber implements ValidationRule
 {
+    public function __construct(
+        private readonly string $message = 'Remove the NHS number. Medspoint adds it to the email.',
+    ) {}
+
     public function validate(string $attribute, #[\SensitiveParameter] mixed $value, Closure $fail): void
     {
         // The database refuses such text, and it cannot be searched for a number.
@@ -19,7 +23,7 @@ class NoNhsNumber implements ValidationRule
         }
 
         if (is_string($value) && NhsNumbersInText::contains($value)) {
-            $fail('Remove the NHS number. Medspoint adds it to the email.');
+            $fail($this->message);
         }
     }
 }

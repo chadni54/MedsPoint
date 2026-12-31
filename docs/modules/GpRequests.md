@@ -20,8 +20,8 @@ The numbers used here come from `backend/config/gp_requests.php`.
 | `pending` | Not sent yet | edit, send, mark as sent |
 | `email_failed` | The email did not reach the GP | edit the GP email and method, send, mark as sent |
 | `sent` | Waiting for the GP | decision |
-| `approved` | Every medicine approved | correct the decision |
-| `partly_approved` | Some approved, some rejected | correct the decision, patient told, copy |
+| `approved` | Every medicine approved | correct the decision, until an order is entered |
+| `partly_approved` | Some approved, some rejected | correct the decision, until an order is entered; patient told; copy |
 | `rejected` | Every medicine rejected | correct the decision, patient told, copy |
 
 "Saved request" below means:
@@ -75,7 +75,8 @@ Lists requests, 25 on a page, with the number of requests in each tab. The newes
         "sent_on": "2026-12-22",
         "days_waiting": 4,
         "version": 3,
-        "is_patient_told": false
+        "is_patient_told": false,
+        "order": null
       }
     ],
     "counts": { "all": 30, "pending": 7, "sent": 3, "email_failed": 1, "approved": 14, "partly_approved": 3, "rejected": 2 },
@@ -86,13 +87,14 @@ Lists requests, 25 on a page, with the number of requests in each tab. The newes
 
 - `counts` follow the filters, but not `status` or `search`.
 - `days_waiting` is `null` unless the status is `sent`.
+- `order` is the order entered for this request: `{ "id": "...", "order_code": "ORD-1256" }`, or `null`.
 - Requests with a rejected medicine also have `rejections`: the rejected medicines, in the form of `items` below.
 
 **Errors:** `401`, `403`, `404` unknown patient, `422`.
 
 ### POST /api/v1/gp-requests
 
-Creates a Pending request. If the medicines end in different weeks, each group gets its own request. Until the Orders module exists no end date is known, so there is always one.
+Creates a Pending request. If the medicines end in different weeks, each group gets its own request. The end dates come from the patient's orders. A medicine without an order has none and joins the first group.
 
 **Access:** staff session with `gp_requests.edit`. **Rate limit:** 30 per minute.
 
@@ -203,7 +205,8 @@ Returns one request.
       "patient_told_at": null,
       "patient_told_by": null,
       "previous_request": null,
-      "copies": []
+      "copies": [],
+      "order": null
     }
   }
 }
@@ -212,6 +215,7 @@ Returns one request.
 - `review_was_due_on` is the review date of the patient when it has passed and the request can still be sent.
 - `is_too_early` means that today is before `send_from`. Neither warning stops a send.
 - `copies` are new requests for the rejected medicines.
+- `order` is as in the list.
 
 **Errors:** `401`, `403`, `404`.
 
@@ -310,7 +314,7 @@ Saves the GP's answer for all medicines, or corrects a saved one. The server wor
 
 **Response `200`**: `data.gp_request` is a saved request.
 
-**Errors:** `401`, `403`, `404`, `422` with nothing saved, and `409` with `VERSION_CONFLICT` or `WRONG_STATUS`.
+**Errors:** `401`, `403`, `404`, `422` with nothing saved, and `409` with `VERSION_CONFLICT`, `WRONG_STATUS`, or `ORDER_ENTERED` when an order was already entered for this request.
 
 ### POST /api/v1/gp-requests/{gpRequest}/patient-told
 

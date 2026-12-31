@@ -24,6 +24,10 @@ export const canStillBeSent = ({ status }) => ['pending', 'email_failed'].includ
 export const hasRejection = ({ status }) => ['rejected', 'partly_approved'].includes(status);
 export const isDecided = ({ status }) => status === 'approved' || hasRejection({ status });
 
+/** One order for each request, with only the approved medicines. */
+export const canEnterOrder = ({ status, order }) => ['approved', 'partly_approved'].includes(status) && !order;
+export const enterOrder = ({ id, patient }) => ({ name: 'order-add', query: { patient: patient.id, gp_request: id } });
+
 export const gpName = (request) => request.gp?.full_name ?? request.gp_surgery.name;
 export const medicineSummary = ({ first_medicine: first, item_count: count }) => (count > 1 ? `${first}, +${count - 1} more` : first);
 export const daysWaiting = (days) => (days === 1 ? '1 day' : `${days} days`);
