@@ -3,6 +3,7 @@ import AdminLayout from '@/layouts/AdminLayout.vue';
 import AuthenticationLayout from '@/layouts/AuthenticationLayout.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
+import { localRedirect } from '@/utils/localRedirect';
 import { setSessionEndedHandler } from '@/services/api';
 
 const router = createRouter({
@@ -80,7 +81,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.guest && authStore.isAuthenticated) {
-    return { name: 'dashboard' };
+    return localRedirect(to);
   }
 
   return true;

@@ -8,6 +8,8 @@ return [
         'block_minutes' => 15,
         'address_max_failures' => 20,
         'address_minutes' => 15,
+        // Every refusal takes at least this long, so its speed shows nothing about the account.
+        'refusal_milliseconds' => 500,
     ],
 
     'session' => [

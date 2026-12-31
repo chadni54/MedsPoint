@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Shared\Support\NetworkAddress;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
@@ -56,6 +57,6 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinutes(
             config('authentication.reset_link.address_minutes'),
             config('authentication.reset_link.address_max_requests'),
-        )->by($request->ip()));
+        )->by(NetworkAddress::limitKey($request->ip())));
     }
 }

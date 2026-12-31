@@ -10,13 +10,17 @@ export function useFormSubmit(action) {
   const code = ref('');
   const loading = ref(false);
 
+  function clear() {
+    errors.value = {};
+    message.value = '';
+    code.value = '';
+  }
+
   async function submit() {
     if (loading.value) return;
 
     loading.value = true;
-    errors.value = {};
-    message.value = '';
-    code.value = '';
+    clear();
 
     try {
       await action();
@@ -29,5 +33,5 @@ export function useFormSubmit(action) {
     }
   }
 
-  return { errors, message, code, loading, submit };
+  return { errors, message, code, loading, submit, clear };
 }

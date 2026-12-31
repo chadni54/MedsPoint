@@ -2,6 +2,7 @@
 
 namespace App\Domains\Authentication\Services;
 
+use App\Shared\Support\NetworkAddress;
 use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
@@ -56,11 +57,11 @@ class AddressLimiter
 
     private function key(string $ip): string
     {
-        return "sign-in-failures:{$ip}";
+        return 'sign-in-failures:'.NetworkAddress::limitKey($ip);
     }
 
     private function blockKey(string $ip): string
     {
-        return "sign-in-refused:{$ip}";
+        return 'sign-in-refused:'.NetworkAddress::limitKey($ip);
     }
 }

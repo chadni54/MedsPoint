@@ -13,7 +13,7 @@ Signs a staff member in and starts a session. The session cookie is set in the r
 **Access:** public, only from the website's own address. **Limits:**
 
 - 5 wrong passwords in a row block the account for 15 minutes. The answer does not change.
-- 20 failed sign ins from one network address in 15 minutes refuse that address for 15 minutes.
+- 20 failed sign ins from one network address in 15 minutes refuse that address for 15 minutes. IPv6 addresses count by their /64 network.
 
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Signs a staff member in and starts a session. The session cookie is set in the r
 
 **Errors**
 
-- `401`, `code` `INVALID_CREDENTIALS`: `Email or password is incorrect. Please try again.` It is the same for a wrong password, an unknown email, an inactive, invited or blocked account, and a rider.
+- `401`, `code` `INVALID_CREDENTIALS`: `Email or password is incorrect. Please try again.` It is the same for a wrong password, an unknown email, an inactive, invited or blocked account, and a rider. It always takes at least half a second, so that the speed shows nothing either.
 - `403` the request did not come from the website.
 - `419` missing or old CSRF token.
 - `422` validation failed.

@@ -83,6 +83,18 @@ class LoginTest extends TestCase
         Hash::shouldHaveReceived('make')->once();
     }
 
+    public function test_every_refusal_takes_a_minimum_time(): void
+    {
+        config(['authentication.sign_in.refusal_milliseconds' => 200]);
+
+        foreach ([User::factory()->create()->email, 'nobody@example.com'] as $email) {
+            $start = microtime(true);
+            (new Browser($this))->login($email, 'wrong')->assertUnauthorized();
+            // Windows can wake a little early. Without the wait this takes about 0.01 seconds.
+            $this->assertGreaterThan(0.15, microtime(true) - $start);
+        }
+    }
+
     public function test_five_wrong_tries_block_the_account_for_15_minutes(): void
     {
         $this->freezeTime();
@@ -137,6 +149,15 @@ class LoginTest extends TestCase
 
         $this->travel(901)->seconds();
         $browser->login($user->email)->assertOk();
+    }
+
+    public function test_one_ipv6_network_shares_the_address_limit(): void
+    {
+        foreach (range(1, 20) as $n) {
+            (new Browser($this, "2001:db8::{$n}"))->login("nobody{$n}@example.com")->assertUnauthorized();
+        }
+
+        (new Browser($this, '2001:db8::ffff'))->login('nobody@example.com')->assertTooManyRequests();
     }
 
     public function test_correct_sign_ins_do_not_count_towards_the_address_limit(): void

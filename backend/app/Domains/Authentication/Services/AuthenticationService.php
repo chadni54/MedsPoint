@@ -10,6 +10,7 @@ use App\Shared\Exceptions\ApiException;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Timebox;
 
 class AuthenticationService
 {
@@ -18,14 +19,26 @@ class AuthenticationService
         private readonly AuthEventRepository $events,
         private readonly AddressLimiter $addressLimiter,
         private readonly WebSession $webSession,
+        private readonly Timebox $timebox,
     ) {}
 
     public function login(Session $session, string $email, #[\SensitiveParameter] string $password, bool $remember, string $ip): User
     {
         $this->addressLimiter->reserve($ip);
 
-        // The refusal is thrown after the transaction. Inside it, the count would be undone.
-        $user = DB::transaction(fn () => $this->attempt($email, $password, $ip));
+        // Hashed before the row is locked, so that sign ins sent together do not wait for each
+        // other's hash. The refusal is thrown after the transaction: inside it, the count
+        // would be undone.
+        $user = $this->timebox->call(function (Timebox $timebox) use ($email, $password, $ip): ?User {
+            $passwordHash = $this->matchingHash($email, $password);
+            $user = DB::transaction(fn () => $this->attempt($email, $passwordHash, $ip));
+
+            if ($user !== null) {
+                $timebox->returnEarly();
+            }
+
+            return $user;
+        }, config('authentication.sign_in.refusal_milliseconds') * 1000);
 
         if ($user === null) {
             $this->addressLimiter->failed($ip);
@@ -49,11 +62,16 @@ class AuthenticationService
         $this->events->record(AuthEventType::Logout, $user, $user, ip: $ip);
     }
 
-    /** Returns null for every kind of refusal, so that the caller cannot tell them apart. */
-    private function attempt(string $email, #[\SensitiveParameter] string $password, string $ip): ?User
+    /**
+     * Returns null for every kind of refusal, so that the caller cannot tell them apart.
+     *
+     * @param  ?string  $matchingHash  The stored hash that the typed password matched, if any.
+     */
+    private function attempt(string $email, #[\SensitiveParameter] ?string $matchingHash, string $ip): ?User
     {
         $user = $this->users->findByEmailForUpdate($email);
-        $passwordIsRight = $this->checkPassword($user, $password);
+        // Compared with the locked row, in case the password was changed since it was checked.
+        $passwordIsRight = $matchingHash !== null && $user?->password === $matchingHash;
 
         if ($user === null || ! $user->canUseWebPanel() || $user->isSignInBlocked()) {
             $this->events->record(AuthEventType::LoginFailed, $user, ip: $ip);
@@ -78,15 +96,17 @@ class AuthenticationService
     }
 
     /** Hashes even without an account, so that the response time does not show there is none. */
-    private function checkPassword(?User $user, #[\SensitiveParameter] string $password): bool
+    private function matchingHash(string $email, #[\SensitiveParameter] string $password): ?string
     {
-        if ($user?->password === null) {
+        $hash = $this->users->findByEmail($email)?->password;
+
+        if ($hash === null) {
             Hash::make($password);
 
-            return false;
+            return null;
         }
 
-        return Hash::check($password, $user->password);
+        return Hash::check($password, $hash) ? $hash : null;
     }
 
     private function countFailure(User $user, string $ip): void

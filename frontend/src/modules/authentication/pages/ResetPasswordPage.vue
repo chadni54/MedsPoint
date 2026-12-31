@@ -51,7 +51,7 @@ const refused = ref(false);
 // The token is after "#", which browsers do not send to servers.
 const token = computed(() => new URLSearchParams(route.hash.slice(1)).get('token') || '');
 
-const { errors, message, code, loading, submit } = useFormSubmit(async () => {
+const { errors, message, code, loading, submit, clear } = useFormSubmit(async () => {
   await authService.resetPassword({ token: token.value, ...form });
   // replace: the Back button must not return to the used link.
   await router.replace({ name: 'password-updated' });
@@ -60,6 +60,8 @@ const { errors, message, code, loading, submit } = useFormSubmit(async () => {
 const linkRefused = computed(() => refused.value || code.value === LINK_INVALID);
 
 async function check() {
+  clear();
+  Object.assign(form, { password: '', password_confirmation: '' });
   checking.value = true;
   refused.value = !token.value;
 

@@ -1,6 +1,6 @@
 # Web Authentication Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Staff sign in, stay signed in safely, and reset a forgotten password, using wireframe screens 01 to 05.
 
@@ -31,8 +31,8 @@
 
 **Produces:** `User::hasPermission(string): bool`, `User::permissionCodes(): list<string>`, `AuthEventRepository::record(AuthEventType, ?User $user, ?User $doneBy, array $details, ?string $ip)`
 
-- [ ] Test every type against its code list, a changed type applying at the next request, and a 403 with "You do not have access to this page."
-- [ ] See it fail, build, see it pass
+- [x] Test every type against its code list, a changed type applying at the next request, and a 403 with "You do not have access to this page."
+- [x] See it fail, build, see it pass
 
 ### Task 2: Sign in, session, logout
 
@@ -40,8 +40,8 @@
 
 **Produces:** `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`; 401 codes `INVALID_CREDENTIALS` and `UNAUTHENTICATED`
 
-- [ ] Test the AUTH-01 to 08 and 36 rows of the acceptance table, CSRF refusal, idle and 7 day limits, deactivation mid-session
-- [ ] See it fail, build, remove register, see it pass
+- [x] Test the AUTH-01 to 08 and 36 rows of the acceptance table, CSRF refusal, idle and 7 day limits, deactivation mid-session
+- [x] See it fail, build, remove register, see it pass
 
 ### Task 3: Password reset
 
@@ -49,23 +49,23 @@
 
 **Produces:** `POST /auth/forgot-password`, `POST /auth/reset-password/check`, `POST /auth/reset-password`; 422 code `LINK_INVALID`
 
-- [ ] Test the AUTH-09 to 15 rows, the limits for unknown emails, and that no plain token is stored
-- [ ] See it fail, build, see it pass
+- [x] Test the AUTH-09 to 15 rows, the limits for unknown emails, and that no plain token is stored
+- [x] See it fail, build, see it pass
 
 ### Task 4: First Administrator
 
 **Files:** `CreateAdministrator` command, empty `DatabaseSeeder`; `CreateAdministratorTest.php`
 
-- [ ] Test creation, refusal of a second one, refusal of a short password; build
+- [x] Test creation, refusal of a second one, refusal of a short password; build
 
 ### Task 5: Website screens
 
 **Files:** `AuthenticationLayout.vue`, five auth pages, `PasswordInput.vue`, `auth.js`, `api.js`, `router/index.js`, `DashboardPage.vue`
 
-- [ ] Build the screens as drawn, without the "(prototype)" button
-- [ ] `npm run build`, then walk through every screen in a real browser
+- [x] Build the screens as drawn, without the "(prototype)" button
+- [x] `npm run build`, then walk through every screen in a real browser
 
 ### Task 6: Finish
 
-- [ ] API docs, architecture, decision record, open points
-- [ ] Full tests, Pint, `composer audit`, `npm audit`, security audit, independent review
+- [x] API docs, architecture, decision record, open points
+- [x] Full tests, Pint, `composer audit`, `npm audit`, security audit, independent review

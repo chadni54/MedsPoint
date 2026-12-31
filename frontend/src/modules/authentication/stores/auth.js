@@ -9,6 +9,7 @@ const SIGNED_IN_KEY = 'medspoint_signed_in';
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null);
   const sessionEnded = ref(false);
+  const serverUnreachable = ref(false);
   const resetEmail = ref('');
   const isAuthenticated = computed(() => Boolean(user.value));
   let initializing = null;
@@ -31,12 +32,16 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function restore() {
+    serverUnreachable.value = false;
     try {
       const { data } = await authService.me();
       setUser(data.data.user);
     } catch (error) {
       // A network or server error says nothing about the session: ask again next time.
-      if (error.status !== 401) initializing = null;
+      if (error.status !== 401) {
+        initializing = null;
+        serverUnreachable.value = true;
+      }
     }
   }
 
@@ -49,6 +54,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(payload) {
     const { data } = await authService.login(payload);
     setUser(data.data.user);
+    serverUnreachable.value = false;
   }
 
   async function logout() {
@@ -75,6 +81,7 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     user,
     sessionEnded,
+    serverUnreachable,
     resetEmail,
     isAuthenticated,
     initialize,

@@ -12,6 +12,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Refusals do not wait in tests, except where that is what is tested.
+        config(['authentication.sign_in.refusal_milliseconds' => 0]);
+
         // Tests never call outside services. "leaked-password" stands for a leaked one.
         Http::preventStrayRequests();
         $this->app->extend(UncompromisedVerifier::class, fn () => new class implements UncompromisedVerifier
