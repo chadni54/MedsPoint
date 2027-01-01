@@ -1,6 +1,6 @@
 # Patients
 
-Patients, their delivery addresses, change history, duplicates and export, and the GP surgeries used on the patient form. See [API.md](../API.md) for the session cookie, headers and error formats.
+Patients, their delivery addresses, change history, duplicates, export and import, and the GP surgeries used on the patient form. See [API.md](../API.md) for the session cookie, headers and error formats.
 
 The page size and limits come from `backend/config/patients.php`.
 
@@ -9,7 +9,7 @@ The page size and limits come from `backend/config/patients.php`.
 - **NHS number:** people with `patients.view_nhs_number` receive all 10 digits. Everybody else receives `******0018`, in every response and in the change history.
 - **Linked records:** the ID of a linked record opens its main record. A linked record cannot be changed: the answer is `409` with `code` `RECORD_LINKED`.
 - **Formats:** mobile numbers are returned as `+447700900123`, postcodes as `M1 1AE`, dates as `YYYY-MM-DD` and times in UTC.
-- **Limits:** 120 requests per minute for each person. Requests that change a patient are also limited to 30 per minute together, and exports to 5 per minute.
+- **Limits:** 120 requests per minute for each person. Requests that change a patient are also limited to 30 per minute together, exports to 5 per minute and imports to 10 per minute.
 - **Common errors:** `401` no session, `403` no permission, `404` unknown ID, `419` old CSRF token, `422` validation failed, `429` too many requests.
 
 "Saved patient" below means:
@@ -78,9 +78,82 @@ Downloads the patients that match the search and filters. Each export is recorde
 
 `search`, `prescription_type`, `gp_surgery_id`, `gp_id` and `status` work as in the search.
 
-**Response `200`**: the file, not JSON. The columns are Patient ID, Name, NHS number, Contact number, GP, Prescription type and Status. NHS numbers are masked for people without `patients.view_nhs_number`.
+**Response `200`**: the file, not JSON. The columns are those of the import template, in the same order, then Patient ID and Status. The address is the primary one. NHS numbers are masked for people without `patients.view_nhs_number`.
 
 **Errors:** `401`, `403`, `422` validation failed, or `code` `NOTHING_TO_EXPORT`: `No patients match these filters.`
+
+### GET /api/v1/patients/import/template
+
+Downloads an empty Excel file with the column headings for an import.
+
+**Access:** staff session with `patients.import`. **Rate limit:** 10 per minute, together with the other import requests.
+
+**Response `200`**: an `.xlsx` file, not JSON.
+
+**Errors:** `401`, `403`.
+
+### POST /api/v1/patients/import/check
+
+Checks a file and saves nothing. Send it as `multipart/form-data`. The file is not kept.
+
+**Access:** staff session with `patients.import`. **Rate limit:** 10 per minute, together with the other import requests.
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `file` | file | yes | `.csv` or `.xlsx`, max 2 MB and 1,000 patients |
+
+The first row with text has the headings. Columns can be in any order, and other columns are ignored. Only the first sheet of an Excel file is read.
+
+| Column | Required | Rules |
+| --- | --- | --- |
+| NHS number, Patient name, Mobile number, Address, Postcode | yes | as for adding a patient |
+| GP surgery | yes | the name of one active surgery. Import never creates a surgery or GP |
+| GP name | no | the name of one active GP of that surgery |
+| Prescription type | yes | One-off, Repeat or eRD |
+| Next GP review | no | `DD/MM/YYYY`, `YYYY-MM-DD` or an Excel date |
+| Email, RXWeb patient reference, Delivery note for the rider | no | as for adding a patient |
+
+**Response `200`**
+
+```json
+{
+  "success": true,
+  "message": "",
+  "data": {
+    "import": {
+      "ready": 48,
+      "existing": 1,
+      "invalid": 1,
+      "rows": [
+        { "row": 7, "full_name": "Test Patient", "status": "invalid", "messages": ["Enter a full UK mobile number."] },
+        { "row": 12, "full_name": "Ann Example", "status": "existing", "messages": ["This NHS number belongs to PT-1001. Skipped."] },
+        { "row": 15, "full_name": "Bob Example", "status": "ready", "messages": ["Possible duplicate of PT-1002."] }
+      ]
+    }
+  }
+}
+```
+
+`rows` has only the rows with a message. `row` is the row number in Excel. `full_name` is `null` when the cell is empty.
+
+**Errors:** `401`, `403`, `422` validation failed, or `422` with one of these codes:
+
+- `FILE_UNREADABLE`: the file is damaged or is not really CSV or Excel
+- `COLUMNS_MISSING`: the message names the missing columns
+- `FILE_EMPTY`: there are no patients under the headings
+- `TOO_MANY_ROWS`
+
+### POST /api/v1/patients/import
+
+Checks the file again and adds every patient that is ready, each with a primary address. Patients who are already here are never changed. The patients are added together: after an unexpected error, none of them is saved. Each import is recorded with who, when, the format and the number of rows and patients added.
+
+**Access:** staff session with `patients.import`. **Rate limit:** 10 per minute, together with the other import requests.
+
+The file is the same as for the check.
+
+**Response `201`**: `data.import`, as for the check. Here `ready` is the number of patients added. The message is, for example, `48 patients added`.
+
+**Errors:** as for the check, and `422` `NOTHING_TO_IMPORT`: `This file has no new patients to add.`
 
 ### POST /api/v1/patients
 

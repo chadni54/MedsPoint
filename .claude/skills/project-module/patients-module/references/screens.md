@@ -19,7 +19,7 @@ NHS numbers, names and IDs in the wireframes are samples. Do not put them in the
 ## 08 List
 
 - Heading "Patients & customers", text "Staff add patients from RXWeb. Check that the patient is not already here before you add a new one."
-- Right: "Export CSV/Excel" (outline), "+ Add patient" (filled)
+- Right: "Export CSV/Excel" (outline), "Import" (outline, not in the wireframes), "+ Add patient" (filled)
 - Search box, "Search by name, phone, email or NHS number", then "Prescription type: All", "GP: All", "Status: All"
 - Columns: Patient ID (underlined link), Name with any flag, NHS number, Contact number, GP, Prescription type, Next reminder, Status, Action ("•••")
 - Below: "Showing 1–9 of 9" at the left, Previous and Next at the right, disabled when there is no such page. Leave out "(sample)"

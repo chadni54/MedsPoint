@@ -8,6 +8,7 @@
     </div>
     <div class="flex items-start gap-3">
       <ExportButton v-if="authStore.can('patients.export')" :query="list.query" />
+      <button v-if="authStore.can('patients.import')" type="button" class="btn-outline" @click="importing = true">Import</button>
       <RouterLink v-if="canAdd" :to="{ name: 'patient-add' }" class="btn-primary">+ Add patient</RouterLink>
     </div>
   </header>
@@ -89,6 +90,7 @@
 
   <StatusDialog v-if="statusPatient" :patient="statusPatient" @saved="load" @close="statusPatient = null" />
   <LinkDialog v-if="comparedPatient" :patient="comparedPatient" @close="closeCompare" />
+  <ImportDialog v-if="importing" @imported="load" @close="importing = false" />
 </template>
 
 <script setup>
@@ -98,6 +100,7 @@ import PageButtons from '@/components/ui/PageButtons.vue';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
 import ActionsMenu from '@/modules/patients/components/ActionsMenu.vue';
 import ExportButton from '@/modules/patients/components/ExportButton.vue';
+import ImportDialog from '@/modules/patients/components/ImportDialog.vue';
 import LinkDialog from '@/modules/patients/components/LinkDialog.vue';
 import PatientFlags from '@/modules/patients/components/PatientFlags.vue';
 import StatusBadge from '@/modules/patients/components/StatusBadge.vue';
@@ -123,6 +126,7 @@ const loadError = ref('');
 const shownSearch = ref('');
 const statusPatient = ref(null);
 const comparedPatient = ref(null);
+const importing = ref(false);
 
 const canAdd = computed(() => authStore.can('patients.edit'));
 const canSeeNhsNumber = computed(() => authStore.can('patients.view_nhs_number'));

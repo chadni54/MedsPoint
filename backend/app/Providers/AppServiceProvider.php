@@ -64,7 +64,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
             ->by($request->user()?->id ?: $request->ip()));
 
-        foreach (['patient-writes' => 'writes_per_minute', 'patient-exports' => 'exports_per_minute'] as $name => $limit) {
+        foreach ([
+            'patient-writes' => 'writes_per_minute',
+            'patient-exports' => 'exports_per_minute',
+            'patient-imports' => 'imports_per_minute',
+        ] as $name => $limit) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute(config("patients.limits.{$limit}"))
                 ->by($request->user()->id));
         }

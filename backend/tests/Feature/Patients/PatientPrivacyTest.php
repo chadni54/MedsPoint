@@ -79,6 +79,9 @@ class PatientPrivacyTest extends PatientsTestCase
             'patients.change_status' => [['post', "{$base}/deactivate"], ['post', "{$base}/activate"]],
             'patients.link' => [['post', "{$base}/link"], ['delete', "{$base}/link"], ['post', "{$base}/not-duplicate"]],
             'patients.export' => [['post', '/api/v1/patients/export']],
+            'patients.import' => [
+                ['get', '/api/v1/patients/import/template'], ['post', '/api/v1/patients/import/check'], ['post', '/api/v1/patients/import'],
+            ],
             'settings.manage' => [
                 ['post', '/api/v1/gp-surgeries'], ['patch', "/api/v1/gp-surgeries/{$surgery->id}"],
                 ['post', "/api/v1/gp-surgeries/{$surgery->id}/gps"], ['patch', "/api/v1/gps/{$surgery->gps->first()->id}"],

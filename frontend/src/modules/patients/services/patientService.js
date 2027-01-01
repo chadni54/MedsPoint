@@ -1,8 +1,17 @@
 import api from '@/services/api';
 
+function fileForm(file) {
+  const form = new FormData();
+  form.append('file', file);
+  return form;
+}
+
 export const patientService = {
   search: (filters) => api.post('/patients/search', filters),
   exportFile: (payload) => api.post('/patients/export', payload, { responseType: 'blob' }),
+  importTemplate: () => api.get('/patients/import/template', { responseType: 'blob' }),
+  checkImport: (file) => api.post('/patients/import/check', fileForm(file)),
+  importFile: (file) => api.post('/patients/import', fileForm(file)),
   add: (payload) => api.post('/patients', payload),
   get: (id) => api.get(`/patients/${id}`),
   update: (id, payload) => api.patch(`/patients/${id}`, payload),

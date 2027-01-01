@@ -48,6 +48,8 @@ As written in SRS 02 sections 4 and 5. Several points differ from the current co
 
 **`patient_exports`**: `id` bigint, `user_id` FK, `format` (`csv`, `xlsx`), `filters` JSON, `row_count` integer, `created_at`.
 
+**`patient_imports`**: `id` bigint, `user_id` FK, `format` (`csv`, `xlsx`), `row_count` integer, `added_count` integer, `created_at`.
+
 **`patient_duplicate_dismissals`** (pairs marked "Not a duplicate"): `patient_id` FK, the lower of the two ids; `other_patient_id` FK; PK on both; `dismissed_by` FK `users.id`; `created_at`. Eloquent does not support a composite primary key, so insert with `insertOrIgnore`.
 
 ## Database rules
@@ -79,6 +81,9 @@ All under `/api/v1`, for signed-in web users with the permission shown.
 | POST | `/patients/{id}/not-duplicate` | `patients.link` | Mark a pair as not a duplicate |
 | GET | `/patients/{id}/changes` | `patients.view` | Change history |
 | POST | `/patients/export` | `patients.export` | Create a CSV or Excel file |
+| GET | `/patients/import/template` | `patients.import` | Empty Excel file with the headings |
+| POST | `/patients/import/check` | `patients.import` | Check a file without saving |
+| POST | `/patients/import` | `patients.import` | Add the patients of a file |
 | GET | `/gp-surgeries` | `patients.view` | Surgeries with their GPs, for the form |
 | POST | `/gp-surgeries` | `settings.manage` | Add a surgery |
 | PATCH | `/gp-surgeries/{id}` | `settings.manage` | Edit a surgery or make it inactive |

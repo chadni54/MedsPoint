@@ -7,15 +7,15 @@ description: Requirements and build guide for the MedsPoint patients and custome
 
 A patient and a customer are the same record. Staff copy the details from RXWeb by hand, because RXWeb has no API. Orders, GP requests, reminders and deliveries all start from this record.
 
-**In scope:** list, search, filters, export, add, view, edit, delivery addresses, inactive and active, linking duplicates, change history, GP surgeries and GPs.
+**In scope:** list, search, filters, export, import from a file, add, view, edit, delivery addresses, inactive and active, linking duplicates, change history, GP surgeries and GPs.
 
-**Out of scope:** RXWeb sync, CSV import and a patient login were removed from the project. Orders, deliveries, GP requests, reminders, messages and the secure link belong to other modules. The patient record only lists them.
+**Out of scope:** RXWeb sync and a patient login were removed from the project. Import was removed too, and brought back on 1 January 2027 (open point C23). Orders, deliveries, GP requests, reminders, messages and the secure link belong to other modules. The patient record only lists them.
 
 ## References
 
 Read only what the task needs.
 
-- [references/requirements.md](references/requirements.md): fields and validation, PAT-01 to PAT-54, permissions, messages, privacy, acceptance tests
+- [references/requirements.md](references/requirements.md): fields and validation, PAT-01 to PAT-60, permissions, messages, privacy, acceptance tests
 - [references/data-and-api.md](references/data-and-api.md): tables, database rules, endpoints, test NHS numbers
 - [references/screens.md](references/screens.md): wireframe screens 08 to 27, and screens with no design
 - [references/open-points.md](references/open-points.md): where the sources and the code disagree, gaps in the SRS, questions for the client

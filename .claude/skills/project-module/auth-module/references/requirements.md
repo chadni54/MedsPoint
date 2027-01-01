@@ -109,6 +109,7 @@ Administrators only. Riders are added from the Riders page.
 | `patients.link` | Link duplicate records | yes | yes | yes* |
 | `patients.view_nhs_number` | See the full NHS number | yes | yes | no* |
 | `patients.export` | Export patients | yes | yes | no* |
+| `patients.import` | Import patients from a file | yes | no | no |
 
 \* until the client confirms.
 

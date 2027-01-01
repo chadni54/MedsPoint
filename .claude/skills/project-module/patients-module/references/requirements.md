@@ -30,6 +30,7 @@ Basis: **A** agreed, or shown in the V2 wireframes. **P** written in proposal V1
 | `patients.link` | Link duplicate records | yes | yes | yes* | no |
 | `patients.view_nhs_number` | See the full NHS number | yes | yes | no* | never |
 | `patients.export` | Export patients | yes | yes | no* | never |
+| `patients.import` | Import patients from a file | yes | no | no | never |
 | `settings.manage` | Manage GP surgeries and GPs | yes | no | no | no |
 
 \* until the client confirms.
@@ -78,6 +79,19 @@ The fields, and which are required, come from the wireframes. The format checks 
 | PAT-10 | Export to CSV or Excel | P |
 | PAT-11 | The export contains only patients matching the current search and filters | N |
 | PAT-12 | Each export is recorded with who, when, the filters and how many patients | N |
+
+## Import
+
+Not in the SRS or the wireframes. Asked for on 1 January 2027.
+
+| ID | Requirement | Basis |
+| --- | --- | --- |
+| PAT-55 | Import adds many patients from a CSV or Excel file that follows the template | N |
+| PAT-56 | The file is checked first. Nothing is saved until the user chooses Add | N |
+| PAT-57 | Each row follows the rules of Add patient. Rows with errors are listed with their row number and are not added | N |
+| PAT-58 | A patient whose NHS number is already used is skipped, never changed | N |
+| PAT-59 | The GP surgery and GP are found by name and never created | N |
+| PAT-60 | Each import is recorded with who, when and how many. The file is not kept | N |
 
 ## Add patient
 

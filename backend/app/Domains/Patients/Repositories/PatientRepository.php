@@ -32,7 +32,7 @@ class PatientRepository
      */
     public function each(PatientFilters $filters): LazyCollection
     {
-        return $this->matching($filters)->with(['surgery', 'gp'])->lazyById(500, 'code_number');
+        return $this->matching($filters)->with(['surgery', 'gp', 'addresses'])->lazyById(500, 'code_number');
     }
 
     public function findOrFail(string $id): Patient

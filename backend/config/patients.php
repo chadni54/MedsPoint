@@ -15,11 +15,17 @@ return [
         'max_length' => 120,
     ],
 
+    'import' => [
+        'max_rows' => 1000,
+        'max_kilobytes' => 2048,
+    ],
+
     // Limits for each signed-in person, on top of the general API limit.
     'limits' => [
         // The "already used" error tells whose NHS number it is, so guessing must be slow.
         'writes_per_minute' => 30,
         'exports_per_minute' => 5,
+        'imports_per_minute' => 10,
     ],
 
 ];

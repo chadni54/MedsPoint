@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -51,6 +52,12 @@ class Browser
         return $this->send('DELETE', $uri);
     }
 
+    /** Sends a file, as a form with a file field does. */
+    public function upload(string $uri, UploadedFile $file): TestResponse
+    {
+        return $this->send('POST', $uri, server: ['CONTENT_TYPE' => 'multipart/form-data'], files: ['file' => $file]);
+    }
+
     public function login(string $email, string $password = 'correct-horse', bool $remember = false): TestResponse
     {
         return $this->post('/api/v1/auth/login', compact('email', 'password', 'remember'));
@@ -64,15 +71,16 @@ class Browser
     /**
      * @param  array<string, mixed>  $data
      * @param  array<string, string>  $server
+     * @param  array<string, UploadedFile>  $files
      */
-    private function send(string $method, string $uri, array $data = [], array $server = []): TestResponse
+    private function send(string $method, string $uri, array $data = [], array $server = [], array $files = []): TestResponse
     {
         app('auth')->forgetGuards();
         app('session')->forgetDrivers();
         app()->forgetInstance('session.store');
         app()->forgetInstance('auth.driver');
 
-        $response = $this->test->call($method, $uri, [], $this->cookies, [], array_filter([
+        $response = $this->test->call($method, $uri, [], $this->cookies, $files, array_filter([
             'HTTP_ACCEPT' => 'application/json',
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ORIGIN' => $this->origin,

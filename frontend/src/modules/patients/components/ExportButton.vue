@@ -18,6 +18,7 @@
 import { ref, useId } from 'vue';
 import FieldError from '@/components/ui/FieldError.vue';
 import { patientService } from '@/modules/patients/services/patientService';
+import { downloadBlob } from '@/utils/download';
 
 const FORMATS = { csv: 'CSV file', xlsx: 'Excel file' };
 
@@ -40,18 +41,11 @@ async function choose(format) {
   error.value = '';
   try {
     const { data, headers } = await patientService.exportFile({ ...props.query(), format });
-    download(data, headers['content-disposition']?.match(/filename="?([^";]+)/)?.[1] ?? `patients.${format}`);
+    downloadBlob(data, headers['content-disposition']?.match(/filename="?([^";]+)/)?.[1] ?? `patients.${format}`);
   } catch (failure) {
     error.value = failure.message;
   } finally {
     loading.value = false;
   }
-}
-
-function download(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  Object.assign(document.createElement('a'), { href: url, download: filename }).click();
-  // Later, because some browsers start reading the file after the click.
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 </script>

@@ -3,6 +3,7 @@
 use App\Domains\Patients\Controllers\GpSurgeryController;
 use App\Domains\Patients\Controllers\PatientAddressController;
 use App\Domains\Patients\Controllers\PatientController;
+use App\Domains\Patients\Controllers\PatientImportController;
 use App\Domains\Patients\Controllers\PatientLinkController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,12 @@ Route::middleware(['auth:sanctum', 'staff', 'throttle:api'])->group(function ():
 
     Route::post('/patients/export', [PatientController::class, 'export'])
         ->middleware(['can:patients.export', 'throttle:patient-exports']);
+
+    Route::middleware(['can:patients.import', 'throttle:patient-imports'])->group(function (): void {
+        Route::get('/patients/import/template', [PatientImportController::class, 'template']);
+        Route::post('/patients/import/check', [PatientImportController::class, 'check']);
+        Route::post('/patients/import', [PatientImportController::class, 'store']);
+    });
 
     Route::middleware('throttle:patient-writes')->group(function (): void {
         Route::middleware('can:patients.edit')->group(function (): void {

@@ -7,17 +7,19 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientExportRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\NhsNumber;
+use App\Domains\Patients\Support\PatientFileColumns;
 use App\Domains\Patients\Support\PatientFilters;
 use App\Domains\Patients\Support\UkMobile;
 use App\Models\User;
 use App\Shared\Exceptions\ApiException;
 use App\Shared\Support\SpreadsheetFile;
 use Generator;
+use Illuminate\Support\Carbon;
 
 class PatientExportService
 {
-    /** The columns of the list. "Next reminder" joins when the Reminders module exists. */
-    private const HEADINGS = ['Patient ID', 'Name', 'NHS number', 'Contact number', 'GP', 'Prescription type', 'Status'];
+    /** After the columns of the import template. Import ignores them. */
+    private const EXTRA_HEADINGS = ['Patient ID', 'Status'];
 
     public function __construct(
         private readonly PatientRepository $patients,
@@ -52,7 +54,7 @@ class PatientExportService
     /** @return Generator<int, list<string>> Counts the patients it has written. */
     private function rows(PatientFilters $filters, bool $showsNhsNumber, int &$rowCount): Generator
     {
-        yield self::HEADINGS;
+        yield [...array_keys(PatientFileColumns::ALL), ...self::EXTRA_HEADINGS];
 
         foreach ($this->patients->each($filters) as $patient) {
             $rowCount++;
@@ -66,14 +68,27 @@ class PatientExportService
     {
         $nhsNumber = $showsNhsNumber ? $patient->nhs_number : NhsNumber::mask($patient->nhs_number);
 
-        return [
-            $patient->patient_code,
-            $patient->full_name,
+        $address = $patient->addresses->first();
+
+        $values = [
             // Spaces keep Excel from reading these two as numbers and dropping a zero.
-            preg_replace('/\A(.{3})(.{3})(.{4})\z/', '$1 $2 $3', $nhsNumber),
-            UkMobile::display($patient->mobile),
-            $patient->gp?->full_name ?? $patient->surgery->name,
-            $patient->prescription_type->label(),
+            'nhs_number' => preg_replace('/\A(.{3})(.{3})(.{4})\z/', '$1 $2 $3', $nhsNumber),
+            'mobile' => UkMobile::display($patient->mobile),
+            'full_name' => $patient->full_name,
+            'email' => $patient->email,
+            'address' => $address?->address,
+            'postcode' => $address?->postcode,
+            'gp_surgery' => $patient->surgery->name,
+            'gp' => $patient->gp?->full_name,
+            'prescription_type' => $patient->prescription_type->label(),
+            'rxweb_reference' => $patient->rxweb_reference,
+            'next_gp_review' => $patient->next_gp_review === null ? null : Carbon::parse($patient->next_gp_review)->format('d/m/Y'),
+            'delivery_note' => $patient->delivery_note,
+        ];
+
+        return [
+            ...array_map(fn (string $field) => (string) $values[$field], array_values(PatientFileColumns::ALL)),
+            $patient->patient_code,
             $patient->status->label(),
         ];
     }

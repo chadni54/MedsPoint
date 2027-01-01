@@ -13,10 +13,15 @@ use Illuminate\Validation\Rule;
 /** The fields shared by Add patient, Edit patient and the address dialog. */
 trait PatientFieldRules
 {
-    /** Values are put into the stored format first, and checked after that. */
-    protected function normalized(): array
+    /**
+     * Values are put into the stored format first, and checked after that.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    protected function normalized(#[\SensitiveParameter] array $input): array
     {
-        $input = array_intersect_key($this->all(), array_flip([
+        $input = array_intersect_key($input, array_flip([
             'nhs_number', 'full_name', 'mobile', 'email', 'rxweb_reference', 'delivery_note',
         ]));
 

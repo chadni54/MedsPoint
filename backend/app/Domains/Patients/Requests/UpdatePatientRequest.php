@@ -21,7 +21,7 @@ class UpdatePatientRequest extends FormRequest
         $address = $this->input('address');
 
         $this->merge([
-            ...$this->normalized(),
+            ...$this->normalized($this->all()),
             ...is_array($address) ? ['address' => $this->normalizedAddress($address)] : [],
         ]);
     }

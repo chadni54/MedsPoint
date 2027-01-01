@@ -16,12 +16,23 @@ class StorePatientRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $address = $this->input('address');
+        $this->merge($this->normalize($this->all()));
+    }
 
-        $this->merge([
-            ...$this->normalized(),
+    /**
+     * Import uses it too, so that a file is read like the form.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed> Only the fields that have a stored format.
+     */
+    public function normalize(#[\SensitiveParameter] array $input): array
+    {
+        $address = $input['address'] ?? null;
+
+        return [
+            ...$this->normalized($input),
             ...is_array($address) ? ['address' => $this->normalizedAddress($address)] : [],
-        ]);
+        ];
     }
 
     /**

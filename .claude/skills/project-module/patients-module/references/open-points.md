@@ -49,13 +49,14 @@ The SRS says it was checked against "V2", but some of its text matches the older
 | C13 | Does `version` go up for address, status and link changes? | Yes for all, but only Edit patient sends and checks it | 31 Dec 2026: built as suggested |
 | C14 | The used NHS number error tells a dispatcher whose number it is, although they cannot search by it | Accept: they must type the full number, and the error prevents duplicates. Limit the request rate | 31 Dec 2026: accepted. 30 writes a minute for each user |
 | C15 | Can a dispatcher add a patient, which means typing a full NHS number? | Yes as written. It is masked after saving | 31 Dec 2026: built as written |
-| C16 | Does the export show NHS numbers? The columns are not listed | Same columns as the list. Mask unless the user also has `patients.view_nhs_number` | 31 Dec 2026: built as suggested, without Next reminder until that module exists |
+| C16 | Does the export show NHS numbers? The columns are not listed | Same columns as the list. Mask unless the user also has `patients.view_nhs_number` | 31 Dec 2026: built as suggested, without Next reminder until that module exists. 1 Jan 2027: changed to the columns of the import template, then Patient ID and Status |
 | C17 | Is adding a patient a row in the change history? | No. "Added by" on the record shows it (PAT-18) | 31 Dec 2026: built as suggested |
 | C18 | Which note does the patient change through the secure link: the record's or the delivery's? Screen 20 shows it without a delivery number | The delivery's only, given PAT-52. Decide in the Deliveries module | |
 | C19 | Screen 13 shows "After delivery" for a patient with no order; screen 08 shows a dash for one | A dash until there is an order | 31 Dec 2026: a dash until the Orders and Reminders modules exist |
 | C20 | PAT-53: the second save would get the "already used" error | Disable the button while saving. The unique index covers the rest | 31 Dec 2026: built as suggested |
 | C21 | No message for a surgery name or GP that already exists, or for removing the last GP of a surgery | Ask for wording when building Settings | 31 Dec 2026: repeated names are allowed. A GP or surgery is made inactive, never removed |
 | C22 | An inactive GP is not covered; PAT-49 names only surgeries | Same rule as surgeries | 31 Dec 2026: built as suggested |
+| C23 | Import was removed from the project, but staff need to add many patients at once | A template, a check before saving, and Administrators only | 1 Jan 2027: brought back by the developer and built as suggested. The client has not confirmed it |
 
 ## D. Questions for the client (SRS section 8)
 
