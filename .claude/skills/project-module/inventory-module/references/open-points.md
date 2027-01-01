@@ -39,4 +39,4 @@ Decisions shared with the other module skills are recorded in their open-points.
 | C4 | Is a supplier order made in Medspoint? | No. The suggestion is only a number. Stock on its way is not subtracted, so staff check it themselves | |
 | C5 | Does one medicine come from several suppliers or brands that are counted apart? | No, one number for each medicine | 1 Jan 2027: each product (brand) is now a medicine with its own stock. See medicines C2 |
 | C6 | Do controlled drugs need their own register? | Ask the pharmacist. Do not present the stock history as a legal register | |
-| C7 | What happens to stock after a failed delivery or a return? | Nothing automatic. Settle it with the Returns module | |
+| C7 | What happens to stock after a failed delivery or a return? | Nothing automatic. Settle it with the Returns module | Open. See `returns-module` C1 |
