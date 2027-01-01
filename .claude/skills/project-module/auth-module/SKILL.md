@@ -14,6 +14,8 @@ Four user types sign in. Each user has exactly one.
 | `dispatcher` | web admin panel | email and password |
 | `delivery_rider` | mobile app | rider ID and PIN |
 
+Screens and build steps for staff users, invites and the permission grid are in `users-roles-module`, and for the log in `activity-logs-module`. The AUTH requirements here still apply to both.
+
 Out of scope: self sign-up, Google sign in, SSO, Super Admin, and logins for patients or GPs.
 
 ## References

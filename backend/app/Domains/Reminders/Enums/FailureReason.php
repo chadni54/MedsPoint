@@ -7,6 +7,8 @@ enum FailureReason: string
 {
     case NoEmail = 'no_email';
     case NoReminders = 'no_reminders';
+    /** An Administrator switched the reminder emails off. */
+    case SwitchedOff = 'switched_off';
     case MedicineEnded = 'medicine_ended';
     case AddressRefused = 'address_refused';
     case ServerUnavailable = 'server_unavailable';
@@ -17,5 +19,5 @@ enum FailureReason: string
     case TimedOut = 'timed_out';
 
     /** Nothing was sent, and sending again does not help: staff call (No reply tab). */
-    public const CALL_PATIENT = [self::NoEmail, self::NoReminders, self::MedicineEnded];
+    public const CALL_PATIENT = [self::NoEmail, self::NoReminders, self::SwitchedOff, self::MedicineEnded];
 }

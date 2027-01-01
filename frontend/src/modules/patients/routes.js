@@ -27,10 +27,4 @@ export const patientRoutes = [
     props: true,
     meta: inPatients('patients.edit', 'Edit patient'),
   },
-  {
-    path: 'settings/gp-surgeries',
-    name: 'gp-surgeries',
-    component: () => import('@/modules/patients/pages/GpSurgeriesPage.vue'),
-    meta: { permission: 'settings.manage', title: 'GP surgeries' },
-  },
 ];

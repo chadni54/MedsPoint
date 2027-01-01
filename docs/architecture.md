@@ -14,6 +14,7 @@ To add a module:
 2. Add `<Name>` to `$domains` in `app/Providers/DomainServiceProvider.php`. Its routes are served under `/api/v1`.
 3. Add tests in `tests/Feature/<Name>/`.
 4. Document the endpoints in `docs/modules/<Name>.md` and list the module in [API.md](API.md). A test fails if an endpoint is missing.
+5. Record each action in the activity log, as below. `RouteCoverageTest` fails if a route that changes something is missing.
 
 Every response has the same shape:
 
@@ -35,6 +36,7 @@ Every response has the same shape:
 
 - Before saving an order, GP request or delivery, call `PatientService::forNewWork($id)`. It returns the main record of a linked patient and refuses an inactive one.
 - Take numbers for codes such as PT-1001 from `NumberSequence::next()`, inside the transaction that saves the record.
+- Change a GP surgery or GP only through `GpSurgeryService`, which records who did it. `FieldChanges::of()` gives the old and new values of a model for such a history.
 - Send an NHS number only through `NhsNumber::for($request, …)`, which masks it for people without the permission. Never put one in a web address or a log.
 
 ## Building on the GP requests module
@@ -103,6 +105,15 @@ Every response has the same shape:
 - Orders: `DeliveryProgressService` sets `failed`, and `packed` again. Add the steps of the rider app there, and in `DeliveryService`. While a request is out, `status_changed_at` is the time of pickup.
 - A new `DeliveryEventType` needs a line in `DeliveryTimeline`, and labels in `deliveries/labels.js` and `delivery-history/labels.js`.
 - **For the rider app:** `FailedDeliveryService::recordByRider()` and `ReturnService::broughtBack()` exist and are tested, but have no endpoint yet.
+
+## Building on the Activity logs, Users and Settings modules
+
+- Call `ActivityRecorder::record()` once for each action of a person, inside the transaction that saves the change ([decision 0002](decisions/0002-one-table-for-activity-logs.md)). Add the action to `ActivityAction`.
+- Pass the changed fields with old and new values. `ActivityFields` keeps a value only when the field is listed there. Never list a detail of a patient, a medicine that somebody takes, or a note.
+- The label of a record is a code such as PT-1001, never the name of a patient.
+- `ActivityRecorder` uses no other module, so that every module can use it.
+- A new permission code needs a box in `PermissionGrid`, or a line in its list of codes without one. A test fails otherwise.
+- Before sending a message to a patient, ask `PatientMessageService` in the job. Add a case to `PatientMessage` only when something sends that message.
 
 ## Authentication
 

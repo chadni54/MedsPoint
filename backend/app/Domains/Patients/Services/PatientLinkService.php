@@ -2,6 +2,9 @@
 
 namespace App\Domains\Patients\Services;
 
+use App\Domains\ActivityLogs\Enums\ActivityAction;
+use App\Domains\ActivityLogs\Services\ActivityRecorder;
+use App\Domains\ActivityLogs\Support\ActivityRecord;
 use App\Domains\Patients\Enums\ChangeSource;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\DuplicateRepository;
@@ -18,6 +21,7 @@ class PatientLinkService
         private readonly PatientRepository $records,
         private readonly PatientService $patients,
         private readonly DuplicateRepository $duplicates,
+        private readonly ActivityRecorder $activity,
     ) {}
 
     /** The older record becomes the main one, whichever was named first. Returns the main record. */
@@ -79,6 +83,7 @@ class PatientLinkService
         DB::transaction(function () use ($id, $otherId, $user): void {
             [$one, $other] = $this->lockBoth($id, $otherId);
             $this->duplicates->dismiss($one, $other, $user);
+            $this->activity->record(ActivityAction::PatientsNotDuplicate, $user, new ActivityRecord("{$one->patient_code}, {$other->patient_code}", 'patient', $one->id));
         });
     }
 
@@ -101,6 +106,12 @@ class PatientLinkService
 
         $this->patients->saveChanges($main, $user, $source, ['linked_record' => $values($duplicate->patient_code)]);
         $this->patients->saveChanges($duplicate, $user, $source, ['linked_to' => $values($main->patient_code)]);
+        $this->activity->record(
+            $isLinked ? ActivityAction::PatientsLinked : ActivityAction::PatientsUnlinked,
+            $user,
+            new ActivityRecord($main->patient_code, 'patient', $main->id),
+            ['linked_record' => $values($duplicate->patient_code)],
+        );
     }
 
     private function notLinked(): ApiException

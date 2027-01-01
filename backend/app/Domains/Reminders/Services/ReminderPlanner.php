@@ -167,8 +167,9 @@ class ReminderPlanner
      *
      * @param  ?non-empty-list<array<string, mixed>>  $rows
      * @param  list<array{days_before: int, send_time: string}>  $times
+     * @return bool False when nothing is different.
      */
-    public function reschedule(Reminder $reminder, ?array $rows, array $times, int $staffCallDays, ?User $user): void
+    public function reschedule(Reminder $reminder, ?array $rows, array $times, int $staffCallDays, ?User $user): bool
     {
         $this->reminders->lockMessages($reminder);
         $before = $this->summary($reminder);
@@ -208,6 +209,8 @@ class ReminderPlanner
         if ($reminder->status === ReminderStatus::Scheduled && ReminderPlan::isTooLate($dates)) {
             $this->stops->handToStaff($reminder, FailureReason::MedicineEnded, $user);
         }
+
+        return $before !== $after;
     }
 
     /** A message without an email yet. */

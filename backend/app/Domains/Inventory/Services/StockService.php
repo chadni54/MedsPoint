@@ -2,6 +2,9 @@
 
 namespace App\Domains\Inventory\Services;
 
+use App\Domains\ActivityLogs\Enums\ActivityAction;
+use App\Domains\ActivityLogs\Services\ActivityRecorder;
+use App\Domains\ActivityLogs\Support\ActivityRecord;
 use App\Domains\Inventory\Enums\MovementKind;
 use App\Domains\Inventory\Enums\MovementReason;
 use App\Domains\Inventory\Models\StockBatch;
@@ -24,7 +27,10 @@ use LogicException;
  */
 class StockService
 {
-    public function __construct(private readonly StockRepository $stock) {}
+    public function __construct(
+        private readonly StockRepository $stock,
+        private readonly ActivityRecorder $activity,
+    ) {}
 
     /**
      * INV-07. A batch that is already known gets the quantity added.
@@ -224,6 +230,7 @@ class StockService
     {
         // Counted from the rows that lock() read. This batch may not be one of them.
         $stockBefore = $medicine->stockOnShelf();
+        $batchBefore = $kind === MovementKind::BatchCorrected ? $batch->getOriginal() : [];
         $this->stock->saveBatch($batch, ['quantity' => $batch->quantity + $change]);
         $this->stock->addMovement([
             'medicine_id' => $medicine->id,
@@ -235,6 +242,24 @@ class StockService
             'happened_on' => UkDate::today(),
             ...$details,
         ]);
+
+        $action = match ($kind) {
+            MovementKind::StockIn => ActivityAction::InventoryStockAdded,
+            MovementKind::StockOut => ActivityAction::InventoryStockTaken,
+            MovementKind::Adjustment => ActivityAction::InventoryStockCorrected,
+            MovementKind::BatchCorrected => ActivityAction::InventoryBatchChanged,
+            // Part of finishing an order, which has an entry.
+            MovementKind::Dispensed, MovementKind::Opening => null,
+        };
+
+        if ($action !== null) {
+            $this->activity->record($action, $user, new ActivityRecord($medicine->product_code, 'stock', $medicine->id), [
+                'stock' => [$stockBefore, $stockBefore + $change],
+                'batch_number' => [$batchBefore['batch_number'] ?? null, $batch->batch_number],
+                'expires_on' => [$batchBefore['expires_on'] ?? null, $batch->expires_on],
+                'reason' => [null, $details['reason'] ?? null],
+            ]);
+        }
 
         $others = $medicine->batches->reject(fn (StockBatch $known) => $known->id === $batch->id);
         $medicine->setRelation('batches', $others->push($batch)->values());

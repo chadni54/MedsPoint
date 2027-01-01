@@ -15,6 +15,10 @@
       No reminder is created until each time and the staff call days are filled in.
       <template v-if="canChangeSettings" #action><RouterLink :to="{ name: 'reminder-settings' }" class="btn-outline">Open settings</RouterLink></template>
     </WarningBox>
+    <WarningBox v-else-if="!answer.is_email_switched_on" title="Reminder emails are switched off">
+      No reminder goes to patients. Call the patients in the tab No reply.
+      <template v-if="authStore.can('settings.manage')" #action><RouterLink :to="{ name: 'message-settings' }" class="btn-outline">Open settings</RouterLink></template>
+    </WarningBox>
     <WarningBox v-else-if="!answer.is_email_set_up" title="Reminder emails are not sent yet">
       The mailbox for reminders is not set up. Ask an Administrator. Until then, call the patients.
     </WarningBox>
@@ -144,7 +148,7 @@ const flash = useFlashStore();
 const list = useReminderListStore();
 list.openFor(authStore.user.id);
 
-// { reminders, counts, next_date, is_setup_complete, is_email_set_up, meta }
+// { reminders, counts, next_date, is_setup_complete, is_email_set_up, is_email_switched_on, meta }
 const answer = ref(null);
 const surgeries = ref([]);
 const loading = ref(false);

@@ -4,10 +4,13 @@ namespace App\Domains\Medicines\Services;
 
 use App\Domains\GpRequests\Services\RequestLookup;
 use App\Domains\Inventory\Repositories\StockRepository;
+use App\Domains\Medicines\Enums\MedicineEventType;
 use App\Domains\Medicines\Models\Medicine;
+use App\Domains\Medicines\Repositories\MedicineEventRepository;
 use App\Domains\Medicines\Repositories\MedicineRepository;
 use App\Domains\Orders\Services\OrderLookup;
 use App\Models\User;
+use App\Shared\Support\FieldChanges;
 use App\Shared\Support\NumberSequence;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
@@ -19,6 +22,7 @@ class MedicineService
 {
     public function __construct(
         private readonly MedicineRepository $medicines,
+        private readonly MedicineEventRepository $events,
         private readonly StockRepository $stock,
         private readonly OrderLookup $orders,
         private readonly RequestLookup $requests,
@@ -53,10 +57,12 @@ class MedicineService
 
             $this->refuse($this->incompleteTwin($medicine));
 
-            return $this->medicines->save($medicine, [
-                'product_code' => 'MD-'.NumberSequence::next('medicines'),
-                'created_by' => $user->id,
-            ]);
+            $medicine->forceFill(['product_code' => 'MD-'.NumberSequence::next('medicines')]);
+            $changes = FieldChanges::of($medicine);
+            $saved = $this->medicines->save($medicine, ['created_by' => $user->id]);
+            $this->events->record($saved, MedicineEventType::Added, $user, $changes);
+
+            return $saved;
         }), $attributes);
     }
 
@@ -65,9 +71,9 @@ class MedicineService
      *
      * @param  array<string, mixed>  $attributes
      */
-    public function edit(string $id, array $attributes): Medicine
+    public function edit(string $id, array $attributes, User $user): Medicine
     {
-        return $this->refusingRepeats(fn () => DB::transaction(function () use ($id, $attributes): Medicine {
+        return $this->refusingRepeats(fn () => DB::transaction(function () use ($id, $attributes, $user): Medicine {
             $medicine = $this->medicines->lockOrFail($id);
 
             $old = clone $medicine;
@@ -81,7 +87,14 @@ class MedicineService
 
             $this->refuse($problems);
 
-            return $this->medicines->save($medicine, []);
+            $changes = FieldChanges::of($medicine);
+            $saved = $this->medicines->save($medicine, []);
+
+            if ($changes !== []) {
+                $this->events->record($saved, MedicineEventType::Edited, $user, $changes);
+            }
+
+            return $saved;
         }), $attributes, $id);
     }
 

@@ -8,5 +8,7 @@ export const authService = {
   logout: () => api.post('/auth/logout'),
   requestResetLink: (email) => api.post('/auth/forgot-password', { email }),
   checkResetLink: (token) => api.post('/auth/reset-password/check', { token }),
+  checkInvite: (token) => api.post('/auth/invite/check', { token }),
+  acceptInvite: (payload) => api.post('/auth/invite', payload),
   resetPassword: (payload) => api.post('/auth/reset-password', payload),
 };

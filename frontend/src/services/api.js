@@ -12,10 +12,16 @@ const api = axios.create({
 
 const CSRF_MISMATCH = 419;
 let onSessionEnded = null;
+let onAccessDenied = null;
 
 /** Called when the API says that nobody is signed in any more. */
 export function setSessionEndedHandler(handler) {
   onSessionEnded = handler;
+}
+
+/** Called when the API refuses something that this person may not do (any more). */
+export function setAccessDeniedHandler(handler) {
+  onAccessDenied = handler;
 }
 
 function hasCsrfCookie() {
@@ -61,6 +67,7 @@ api.interceptors.response.use(
 
     // Wrong sign in details are a 401 too, with another code.
     if (body?.code === 'UNAUTHENTICATED') onSessionEnded?.();
+    if (status === 403) onAccessDenied?.();
 
     return Promise.reject({
       success: false,

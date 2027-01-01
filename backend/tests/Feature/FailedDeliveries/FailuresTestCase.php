@@ -38,7 +38,7 @@ abstract class FailuresTestCase extends ScheduleTestCase
         $rider = $delivery->assignments()->whereNull('ended_at')->firstOrFail()->rider;
         $this->moveTo($delivery, 'out_for_delivery', ['status_changed_at' => now()]);
         DB::table('orders')->where('id', $delivery->order_id)->update(['status' => 'out_for_delivery']);
-        app(DeliveryEventRepository::class)->record($delivery, DeliveryEventType::OutForDelivery, $rider);
+        DB::transaction(fn () => app(DeliveryEventRepository::class)->record($delivery, DeliveryEventType::OutForDelivery, $rider));
 
         return $delivery;
     }

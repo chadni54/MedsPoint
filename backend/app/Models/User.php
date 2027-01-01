@@ -16,6 +16,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
+use LogicException;
 
 class User extends Authenticatable
 {
@@ -42,6 +43,11 @@ class User extends Authenticatable
     /** "Remember me" is a longer session, not Laravel's remember cookie. */
     protected $rememberTokenName = '';
 
+    protected static function booted(): void
+    {
+        static::deleting(fn () => throw new LogicException('Users are never deleted. Make them inactive.'));
+    }
+
     /**
      * @return array<string, string>
      */
@@ -50,6 +56,7 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'status' => UserStatus::class,
+            'status_changed_at' => 'datetime',
             'locked_until' => 'datetime',
             'last_login_at' => 'datetime',
         ];
@@ -70,6 +77,12 @@ class User extends Authenticatable
     public function type(): BelongsTo
     {
         return $this->belongsTo(UserType::class, 'user_type', 'code');
+    }
+
+    /** @return BelongsTo<User, $this> Nobody for the first Administrator. */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'created_by');
     }
 
     /** @return HasOne<RiderProfile, $this> Only riders have one. */

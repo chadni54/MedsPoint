@@ -15,6 +15,7 @@ use App\Shared\Exceptions\ApiException;
 use App\Shared\Support\SpreadsheetFile;
 use Generator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class PatientExportService
 {
@@ -46,7 +47,7 @@ class PatientExportService
             throw new ApiException('No patients match these filters.', 422, errorCode: 'NOTHING_TO_EXPORT');
         }
 
-        $this->exports->record($user, $format, $filters, $rowCount);
+        DB::transaction(fn () => $this->exports->record($user, $format, $filters, $rowCount));
 
         return $file;
     }

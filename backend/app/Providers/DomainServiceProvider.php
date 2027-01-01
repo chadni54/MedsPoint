@@ -29,6 +29,9 @@ class DomainServiceProvider extends ServiceProvider
         'FailedDeliveries',
         'Returns',
         'DeliveryHistory',
+        'Users',
+        'Settings',
+        'ActivityLogs',
     ];
 
     public function boot(): void

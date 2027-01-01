@@ -2,6 +2,9 @@
 
 namespace App\Domains\Patients\Services;
 
+use App\Domains\ActivityLogs\Enums\ActivityAction;
+use App\Domains\ActivityLogs\Services\ActivityRecorder;
+use App\Domains\ActivityLogs\Support\ActivityRecord;
 use App\Domains\Patients\Enums\ChangeSource;
 use App\Domains\Patients\Enums\PatientStatus;
 use App\Domains\Patients\Models\Patient;
@@ -48,6 +51,7 @@ class PatientService
         private readonly DuplicateRepository $duplicates,
         private readonly GpSurgeryService $surgeries,
         private readonly ReminderStops $reminders,
+        private readonly ActivityRecorder $activity,
     ) {}
 
     /** @return LengthAwarePaginator<int, Patient> */
@@ -115,10 +119,13 @@ class PatientService
         return $patient;
     }
 
-    /** @param array<string, mixed> $input */
-    public function add(#[\SensitiveParameter] array $input, User $user): Patient
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  bool  $isImport  The import is one entry in the activity log, not one for each patient.
+     */
+    public function add(#[\SensitiveParameter] array $input, User $user, bool $isImport = false): Patient
     {
-        return $this->refusingUsedNumber($input, fn () => DB::transaction(function () use ($input, $user): Patient {
+        return $this->refusingUsedNumber($input, fn () => DB::transaction(function () use ($input, $user, $isImport): Patient {
             $selection = $this->surgeries->checkSelection($input['gp_surgery_id'], $input['gp_id'] ?? null);
             $number = NumberSequence::next('patients');
 
@@ -132,6 +139,10 @@ class PatientService
             ]);
 
             $this->addresses->create($patient, [...$input['address'], 'is_primary' => true], $user);
+
+            if (! $isImport) {
+                $this->activity->record(ActivityAction::PatientsAdded, $user, new ActivityRecord($patient->patient_code, 'patient', $patient->id));
+            }
 
             return $patient;
         }));

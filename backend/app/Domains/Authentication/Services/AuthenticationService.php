@@ -59,7 +59,7 @@ class AuthenticationService
     public function logout(Session $session, User $user, string $ip): void
     {
         $this->webSession->end($session);
-        $this->events->record(AuthEventType::Logout, $user, $user, ip: $ip);
+        DB::transaction(fn () => $this->events->record(AuthEventType::Logout, $user, $user, ip: $ip));
     }
 
     /**

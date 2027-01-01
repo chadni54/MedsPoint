@@ -2,6 +2,9 @@
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\ActivityLogs\Enums\ActivityAction;
+use App\Domains\ActivityLogs\Services\ActivityRecorder;
+use App\Domains\ActivityLogs\Support\ActivityRecord;
 use App\Domains\Patients\Enums\ChangeSource;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientChange;
@@ -11,6 +14,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
 /** The change history. It can only be added to and read. */
 class PatientChangeRepository
 {
+    public function __construct(private readonly ActivityRecorder $activity) {}
+
     /**
      * Call inside the transaction that saves the change.
      *
@@ -32,6 +37,20 @@ class PatientChangeRepository
                 'changed_by' => $user->id,
                 'source' => $source->value,
             ])->save();
+        }
+
+        $action = match ($source) {
+            ChangeSource::EditPatient => ActivityAction::PatientsChanged,
+            ChangeSource::ChangeStatus => ActivityAction::PatientsStatusChanged,
+            ChangeSource::AddAddress => ActivityAction::PatientsAddressAdded,
+            ChangeSource::EditAddress => ActivityAction::PatientsAddressChanged,
+            ChangeSource::RemoveAddress => ActivityAction::PatientsAddressRemoved,
+            // These change two records. PatientLinkService writes one entry for both.
+            ChangeSource::LinkRecords, ChangeSource::UndoLink => null,
+        };
+
+        if ($action !== null) {
+            $this->activity->record($action, $user, new ActivityRecord($patient->patient_code, 'patient', $patient->id), $changes);
         }
     }
 

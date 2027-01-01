@@ -439,6 +439,7 @@ All surgeries with their GPs, in name order, inactive ones included.
         "name": "Test Surgery",
         "email": "test.surgery@nhs.net",
         "is_active": true,
+        "version": 1,
         "gps": [{ "id": "019b7400-0000-7000-8000-000000000003", "full_name": "Dr. Test Example", "is_active": true }]
       }
     ]
@@ -450,14 +451,15 @@ All surgeries with their GPs, in name order, inactive ones included.
 
 ### POST /api/v1/gp-surgeries
 
-Adds a surgery.
+Adds a surgery with its first GP. This and the next three endpoints record the person, the time, and the old and new values in `gp_surgery_events` and in the [activity logs](ActivityLogs.md).
 
-**Access:** staff session with `settings.manage`. **Rate limit:** 120 per minute.
+**Access:** staff session with `settings.manage`. **Rate limit:** 30 per minute.
 
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
-| `name` | string | yes | max 150 |
+| `name` | string | yes | max 150. Refused when a surgery has the same name and email address |
 | `email` | string | yes | an `@nhs.net` address, max 254. GP requests go there |
+| `gp_name` | string | yes | max 120. The first GP |
 | `is_active` | boolean | no | `true` without it |
 
 **Response `201`**: `data.gp_surgery`, as in the list.
@@ -468,19 +470,22 @@ Adds a surgery.
 
 Changes the fields that are sent. An inactive surgery cannot be chosen for a patient. Patients who have it keep it.
 
-**Access:** staff session with `settings.manage`. **Rate limit:** 120 per minute.
+**Access:** staff session with `settings.manage`. **Rate limit:** 30 per minute.
 
-The fields are the same as for adding a surgery, and none is required.
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `version` | integer | yes | the `version` that was read |
+| `name`, `email`, `is_active` | | no | as for a new surgery |
 
 **Response `200`**: `data.gp_surgery`, as in the list.
 
-**Errors:** `401`, `403`, `404`, `422`.
+**Errors:** `401`, `403`, `404`, `409` `VERSION_CONFLICT`, `422`.
 
 ### POST /api/v1/gp-surgeries/{surgery}/gps
 
 Adds a GP to a surgery.
 
-**Access:** staff session with `settings.manage`. **Rate limit:** 120 per minute.
+**Access:** staff session with `settings.manage`. **Rate limit:** 30 per minute.
 
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
@@ -495,7 +500,7 @@ Adds a GP to a surgery.
 
 Changes the fields that are sent. An inactive GP cannot be chosen for a patient.
 
-**Access:** staff session with `settings.manage`. **Rate limit:** 120 per minute.
+**Access:** staff session with `settings.manage`. **Rate limit:** 30 per minute.
 
 The fields are the same as for adding a GP, and none is required.
 

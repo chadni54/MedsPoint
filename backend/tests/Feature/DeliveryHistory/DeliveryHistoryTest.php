@@ -4,6 +4,7 @@ namespace Tests\Feature\DeliveryHistory;
 
 use App\Domains\Deliveries\Enums\DeliveryEventType;
 use App\Domains\Deliveries\Models\DeliveryRequest;
+use App\Domains\Deliveries\Models\DeliveryRequestEvent;
 use App\Domains\Deliveries\Repositories\DeliveryEventRepository;
 use App\Domains\Returns\Services\ReturnService;
 use App\Models\User;
@@ -28,7 +29,7 @@ class DeliveryHistoryTest extends FailuresTestCase
     private function deliver(DeliveryRequest $delivery, User $rider, string $status = 'delivered'): void
     {
         $this->moveTo($delivery, $status, ['status_changed_at' => now()]);
-        app(DeliveryEventRepository::class)->record($delivery, DeliveryEventType::from($status), $rider);
+        DB::transaction(fn () => app(DeliveryEventRepository::class)->record($delivery, DeliveryEventType::from($status), $rider));
     }
 
     public function test_every_step_has_its_person(): void
@@ -100,7 +101,9 @@ class DeliveryHistoryTest extends FailuresTestCase
     {
         $delivery = $this->newDelivery();
         foreach (DeliveryEventType::cases() as $event) {
-            app(DeliveryEventRepository::class)->record($delivery, $event, $this->user, ['delivery_date' => ['2026-12-28', '2026-12-29']]);
+            (new DeliveryRequestEvent)->forceFill([
+                'delivery_request_id' => $delivery->id, 'event' => $event, 'done_by' => $this->user->id, 'details' => ['delivery_date' => ['2026-12-28', '2026-12-29']],
+            ])->save();
         }
 
         $kinds = array_column($this->history($delivery), 'kind');

@@ -43,7 +43,7 @@ class AccountService
             }
 
             if ($changes !== []) {
-                $this->users->save($locked, $values);
+                $this->users->save($locked, [...$values, 'version' => $locked->version + 1]);
                 $this->events->record(AuthEventType::UserUpdated, $locked, $locked, $changes, $ip);
             }
 

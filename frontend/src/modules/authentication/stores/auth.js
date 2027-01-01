@@ -13,6 +13,7 @@ export const useAuthStore = defineStore('auth', () => {
   const resetEmail = ref('');
   const isAuthenticated = computed(() => Boolean(user.value));
   let initializing = null;
+  let refreshing = null;
 
   function setUser(value) {
     user.value = value;
@@ -49,6 +50,14 @@ export const useAuthStore = defineStore('auth', () => {
   function initialize() {
     initializing ??= restore();
     return initializing;
+  }
+
+  /** Reads the user again, after somebody changed the role or its permissions. */
+  function refresh() {
+    refreshing ??= restore().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
   }
 
   async function login(payload) {
@@ -90,6 +99,7 @@ export const useAuthStore = defineStore('auth', () => {
     resetEmail,
     isAuthenticated,
     initialize,
+    refresh,
     login,
     logout,
     endSession,

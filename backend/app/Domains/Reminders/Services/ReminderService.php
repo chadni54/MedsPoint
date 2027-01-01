@@ -2,6 +2,9 @@
 
 namespace App\Domains\Reminders\Services;
 
+use App\Domains\ActivityLogs\Enums\ActivityAction;
+use App\Domains\ActivityLogs\Services\ActivityRecorder;
+use App\Domains\ActivityLogs\Support\ActivityRecord;
 use App\Domains\Orders\Models\OrderItem;
 use App\Domains\Orders\Services\OrderAccess;
 use App\Domains\Orders\Services\OrderLookup;
@@ -42,6 +45,7 @@ class ReminderService
         private readonly PatientService $patients,
         private readonly PatientRepository $patientRecords,
         private readonly OrderLookup $orders,
+        private readonly ActivityRecorder $activity,
     ) {}
 
     /** @return LengthAwarePaginator<int, Reminder> */
@@ -153,6 +157,9 @@ class ReminderService
                 throw new ApiException('A medicine ends before a message could go. Call the patient, or leave that medicine out.', 409, errorCode: 'MEDICINE_ENDED');
             }
 
+            // One entry, also when the medicines end on different days.
+            $this->activity->record(ActivityAction::RemindersAdded, $user, $this->recordOf($created[0]));
+
             return $created;
         }, OrderAccess::TRIES);
     }
@@ -188,7 +195,10 @@ class ReminderService
             }
 
             $this->checkTimes($reminder, $rows ?? $this->planner->rowsOfReminder($reminder), $input['times'], $isScheduled);
-            $this->planner->reschedule($reminder, $rows, $input['times'], $input['staff_call_days'], $user);
+
+            if ($this->planner->reschedule($reminder, $rows, $input['times'], $input['staff_call_days'], $user)) {
+                $this->activity->record(ActivityAction::RemindersChanged, $user, $this->recordOf($reminder));
+            }
 
             return $reminder;
         }, OrderAccess::TRIES);
@@ -200,6 +210,7 @@ class ReminderService
         return DB::transaction(function () use ($id, $version, $user): Reminder {
             $reminder = $this->access->lockForChange($id, $version, ReminderStatus::OPEN);
             $this->stops->close($reminder, CloseReason::Removed, $user);
+            $this->activity->record(ActivityAction::RemindersClosed, $user, $this->recordOf($reminder));
 
             return $reminder;
         });
@@ -225,9 +236,16 @@ class ReminderService
             $reason === null
                 ? $this->stops->confirm($reminder, $user, ReminderEventType::ReplyRecorded, $attributes)
                 : $this->stops->close($reminder, $reason, $user, $attributes);
+            // Not which answer: it is about the health of the patient.
+            $this->activity->record(ActivityAction::RemindersReplyRecorded, $user, $this->recordOf($reminder));
 
             return $reminder;
         });
+    }
+
+    private function recordOf(Reminder $reminder): ActivityRecord
+    {
+        return new ActivityRecord($reminder->currentPatient()->patient_code, 'reminder', $reminder->id);
     }
 
     /** @return array{to: ?string, subject: string, text: string} */

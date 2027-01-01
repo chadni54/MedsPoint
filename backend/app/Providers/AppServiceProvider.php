@@ -109,6 +109,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('return-writes', fn (Request $request) => Limit::perMinute(config('returns.limits.writes_per_minute'))
             ->by($request->user()->id));
 
+        RateLimiter::for('setting-writes', fn (Request $request) => Limit::perMinute(config('settings.limits.writes_per_minute'))
+            ->by($request->user()->id));
+
+        RateLimiter::for('user-writes', fn (Request $request) => Limit::perMinute(config('users.limits.writes_per_minute'))
+            ->by($request->user()->id));
+
+        RateLimiter::for('user-invites', fn (Request $request) => Limit::perMinute(config('users.limits.invites_per_minute'))
+            ->by($request->user()->id));
+
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinutes(
             config('authentication.reset_link.address_minutes'),
             config('authentication.reset_link.address_max_requests'),

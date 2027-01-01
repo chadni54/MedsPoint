@@ -3,7 +3,9 @@
 namespace Tests\Feature\Medicines;
 
 use App\Domains\Medicines\Enums\DosageForm;
+use App\Domains\Medicines\Enums\MedicineEventType;
 use App\Domains\Medicines\Models\Medicine;
+use App\Domains\Medicines\Models\MedicineEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -233,5 +235,31 @@ class MedicineTest extends TestCase
         $saved->replicate()->forceFill(['product_code' => 'X', 'pack_size' => 56])->save();
         $this->expectException(\RuntimeException::class);
         $wireframes->down();
+    }
+
+    public function test_each_change_keeps_who_made_it_and_the_old_value(): void
+    {
+        $id = $this->add()->assertCreated()->json('data.medicine.id');
+        $editor = User::factory()->administrator()->create();
+        $browser = new Browser($this);
+        $browser->login($editor->email)->assertOk();
+
+        $browser->patch("/api/v1/medicines/{$id}", ['strength' => '40 mg', 'dosage_form' => 'gastro_resistant_capsule', 'is_active' => false])->assertOk();
+        // Neither a save without a change nor a refused one is a change.
+        $browser->patch("/api/v1/medicines/{$id}", ['strength' => '40 mg', 'pack_size' => 28])->assertOk();
+        $browser->patch("/api/v1/medicines/{$id}", ['unit' => 'ml'])->assertUnprocessable();
+
+        [$added, $edited] = MedicineEvent::query()->orderBy('id')->get()->all();
+
+        $this->assertSame(2, MedicineEvent::query()->count());
+        $this->assertSame([MedicineEventType::Added, MedicineEventType::Edited], [$added->event, $edited->event]);
+        $this->assertSame([$this->user->id, $editor->id], [$added->done_by, $edited->done_by]);
+        $this->assertSame($id, $edited->medicine_id);
+        $this->assertSame('Omeprazole', $added->details['name']['new']);
+        $this->assertEquals([
+            'strength' => ['old' => '20 mg', 'new' => '40 mg'],
+            'dosage_form' => ['old' => 'capsule', 'new' => 'gastro_resistant_capsule'],
+            'is_active' => ['old' => true, 'new' => false],
+        ], $edited->details);
     }
 }

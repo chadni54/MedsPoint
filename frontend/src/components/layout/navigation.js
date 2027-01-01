@@ -1,4 +1,4 @@
-import { ArchiveBoxIcon, ArrowUturnLeftIcon, BeakerIcon, BellIcon, BuildingOffice2Icon, CalendarDaysIcon, ClipboardDocumentListIcon, ClockIcon, CubeIcon, EnvelopeIcon, ExclamationTriangleIcon, IdentificationIcon, QueueListIcon, Squares2X2Icon, TruckIcon, UserCircleIcon, UsersIcon } from '@heroicons/vue/24/outline';
+import { ArchiveBoxIcon, ArrowUturnLeftIcon, BeakerIcon, BellIcon, CalendarDaysIcon, ClipboardDocumentListIcon, ClockIcon, Cog6ToothIcon, CubeIcon, DocumentMagnifyingGlassIcon, EnvelopeIcon, ExclamationTriangleIcon, IdentificationIcon, QueueListIcon, Squares2X2Icon, TruckIcon, UserCircleIcon, UserGroupIcon, UsersIcon } from '@heroicons/vue/24/outline';
 
 // Add a module here when its pages exist. Groups without a visible page are not shown.
 export const navigation = [
@@ -14,7 +14,6 @@ export const navigation = [
     items: [
       { label: 'Patients & customers', route: 'patients', icon: UsersIcon, permission: 'patients.view' },
       { label: 'Reminders', route: 'reminders', icon: BellIcon, permission: 'reminders.view' },
-      { label: 'GP surgeries', route: 'gp-surgeries', icon: BuildingOffice2Icon, permission: 'settings.manage' },
       { label: 'GP requests', route: 'gp-requests', icon: EnvelopeIcon, permission: 'gp_requests.view' },
       { label: 'Orders', route: 'orders', icon: ClipboardDocumentListIcon, permission: 'orders.view' },
       { label: 'Medicines', route: 'medicines', icon: BeakerIcon, permission: 'medicines.view' },
@@ -37,5 +36,14 @@ export const navigation = [
   {
     title: 'Manage',
     items: [{ label: 'Riders', route: 'riders', icon: IdentificationIcon, permission: 'riders.manage' }],
+  },
+  {
+    title: 'Admin',
+    items: [
+      // The page has a tab for each of the two permissions.
+      { label: 'Users & roles', route: 'users', icon: UserGroupIcon, permission: 'users.manage' },
+      { label: 'Settings', route: 'settings', icon: Cog6ToothIcon, permission: 'settings.manage' },
+      { label: 'Activity logs', route: 'activity-logs', icon: DocumentMagnifyingGlassIcon, permission: 'activity_logs.view' },
+    ],
   },
 ];

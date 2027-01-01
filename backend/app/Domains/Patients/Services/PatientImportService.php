@@ -95,7 +95,7 @@ class PatientImportService
         DB::transaction(function () use ($rows, $ready, $format, $user): void {
             foreach ($ready as $row) {
                 try {
-                    $this->patients->add($row->input, $user);
+                    $this->patients->add($row->input, $user, isImport: true);
                 } catch (ApiException|UniqueConstraintViolationException) {
                     // Somebody added this patient a moment ago.
                     $row->mark(ImportRowStatus::Existing, 'A patient with this NHS number was just added. Skipped.');

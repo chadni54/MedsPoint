@@ -2,6 +2,9 @@
 
 namespace App\Domains\DeliveryLists\Repositories;
 
+use App\Domains\ActivityLogs\Enums\ActivityAction;
+use App\Domains\ActivityLogs\Services\ActivityRecorder;
+use App\Domains\ActivityLogs\Support\ActivityRecord;
 use App\Domains\Deliveries\Enums\DeliveryStatus;
 use App\Domains\Deliveries\Enums\DeliveryType;
 use App\Domains\Deliveries\Models\DeliveryRequest;
@@ -21,6 +24,8 @@ use Illuminate\Support\Str;
 /** There is no delete method on purpose: delivery lists are kept. */
 class DeliveryListRepository
 {
+    public function __construct(private readonly ActivityRecorder $activity) {}
+
     /** @return LengthAwarePaginator<int, DeliveryList> */
     public function page(DeliveryListFilters $filters, int $page, int $perPage): LengthAwarePaginator
     {
@@ -112,6 +117,19 @@ class DeliveryListRepository
             'details' => ['delivery_ids' => $deliveryIds],
             'done_by' => $user->id,
         ])->save();
+
+        $action = match ($event) {
+            DeliveryListEventType::Created => ActivityAction::DeliveryListsCreated,
+            DeliveryListEventType::DeliveriesAdded => ActivityAction::DeliveryListsDeliveriesAdded,
+            DeliveryListEventType::DeliveryRemoved => ActivityAction::DeliveryListsDeliveryRemoved,
+        };
+        $codes = DeliveryRequest::query()->whereKey($deliveryIds)->orderBy('request_number')->pluck('request_code')->all();
+        $this->activity->record(
+            $action,
+            $user,
+            new ActivityRecord($list->list_code, 'delivery_list', $list->id),
+            ['deliveries' => $event === DeliveryListEventType::DeliveryRemoved ? [$codes, null] : [null, $codes]],
+        );
     }
 
     /**

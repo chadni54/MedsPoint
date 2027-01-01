@@ -24,14 +24,30 @@ class GpSurgeryRepository
         return GpSurgery::query()->findOrFail($id);
     }
 
+    /** Call inside a transaction: the row stays locked until it ends. */
+    public function lockOrFail(string $id): GpSurgery
+    {
+        return GpSurgery::query()->lockForUpdate()->findOrFail($id);
+    }
+
+    public function hasSame(GpSurgery $surgery): bool
+    {
+        return GpSurgery::query()
+            ->where('name', $surgery->name)
+            ->where('email', $surgery->email)
+            ->whereKeyNot($surgery->id)
+            ->exists();
+    }
+
     public function findGp(string $id): ?Gp
     {
         return Gp::query()->find($id);
     }
 
-    public function findGpOrFail(string $id): Gp
+    /** Call inside a transaction: the row stays locked until it ends. */
+    public function lockGpOrFail(string $id): Gp
     {
-        return Gp::query()->findOrFail($id);
+        return Gp::query()->lockForUpdate()->findOrFail($id);
     }
 
     /** @param array<string, mixed> $attributes */

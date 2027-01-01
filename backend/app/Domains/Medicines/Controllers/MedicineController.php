@@ -31,7 +31,7 @@ class MedicineController
 
     public function update(SaveMedicineRequest $request, string $medicine): JsonResponse
     {
-        $saved = $this->medicines->edit($medicine, $request->validated());
+        $saved = $this->medicines->edit($medicine, $request->validated(), $request->user());
 
         return ApiResponse::success(['medicine' => new MedicineResource($saved)], 'Medicine saved');
     }

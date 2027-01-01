@@ -25,7 +25,7 @@ The limits used here come from `backend/config/reminders.php`.
 | `confirmed` | The patient needs the medicine, or has ordered it | create a GP request |
 | `closed` | Finished without a next step. See `close_reason` | |
 
-- `failure_reason`: `no_email`, `no_reminders` (the patient asked for none) and `medicine_ended` mean that nothing was sent and staff must call. `address_refused`, `server_unavailable`, `not_set_up`, `timed_out` and `result_unknown` (the email may have arrived) are problems with sending.
+- `failure_reason`: `no_email`, `no_reminders` (the patient asked for none), `switched_off` (an Administrator switched reminder emails off in [Settings](Settings.md)) and `medicine_ended` mean that nothing was sent and staff must call. `address_refused`, `server_unavailable`, `not_set_up`, `timed_out` and `result_unknown` (the email may have arrived) are problems with sending.
 - `close_reason`: `not_needed`, `medicine_changed`, `already_ordered`, `patient_inactive` or `removed`.
 
 "Saved reminder" below means:
@@ -90,6 +90,7 @@ Lists reminders, 25 on a page, with the number of reminders in each tab. It is a
     "next_date": "2027-01-22",
     "is_setup_complete": true,
     "is_email_set_up": true,
+    "is_email_switched_on": true,
     "meta": { "page": 1, "per_page": 25, "total": 18, "last_page": 1 }
   }
 }
@@ -101,6 +102,7 @@ Lists reminders, 25 on a page, with the number of reminders in each tab. It is a
 - `next_date` is the date of the next planned message after today.
 - `is_setup_complete` is `false` until the settings are filled in. No reminder is created before that.
 - `is_email_set_up` is `false` when no mail account is set up. Messages then wait.
+- `is_email_switched_on` is `false` when reminder emails are switched off in Settings. Reminders that are due then go to the tab No reply.
 
 **Errors:** `401`, `403`, `404` unknown patient, `422`.
 
@@ -343,6 +345,7 @@ Sends the message again. The staff call days start again when it was sent.
 - `PATIENT_INACTIVE`, `PATIENT_NO_REMINDERS` or `PATIENT_NO_EMAIL`
 - `ALREADY_ORDERED`: an order or GP request for the medicine exists.
 - `MEDICINE_ENDED`: call the patient instead.
+- `REMINDER_EMAILS_OFF`: reminder emails are switched off in Settings.
 - `REMINDER_EMAIL_NOT_SET_UP`: no mail account is set up.
 
 ### POST /api/v1/reminders/{reminder}/reply

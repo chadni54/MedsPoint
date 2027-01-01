@@ -5,6 +5,7 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
 import { useFlashStore } from '@/stores/flash';
 import { localRedirect } from '@/utils/localRedirect';
+import { activityLogRoutes } from '@/modules/activity-logs/routes';
 import { deliveryRoutes } from '@/modules/deliveries/routes';
 import { deliveryHistoryRoutes } from '@/modules/delivery-history/routes';
 import { deliveryListRoutes } from '@/modules/delivery-lists/routes';
@@ -19,7 +20,9 @@ import { reminderRoutes } from '@/modules/reminders/routes';
 import { returnRoutes } from '@/modules/returns/routes';
 import { riderRoutes } from '@/modules/riders/routes';
 import { scheduleRoutes } from '@/modules/schedule/routes';
-import { setSessionEndedHandler } from '@/services/api';
+import { settingsRoutes } from '@/modules/settings/routes';
+import { userRoutes } from '@/modules/users/routes';
+import { setAccessDeniedHandler, setSessionEndedHandler } from '@/services/api';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -55,6 +58,13 @@ const router = createRouter({
           name: 'reset-password',
           component: () => import('@/modules/authentication/pages/ResetPasswordPage.vue'),
           meta: { title: 'Create new password' },
+        },
+        {
+          path: 'invite',
+          name: 'invite',
+          component: () => import('@/modules/authentication/pages/ResetPasswordPage.vue'),
+          props: { isInvite: true },
+          meta: { title: 'Choose your password' },
         },
         {
           path: 'password-updated',
@@ -95,6 +105,9 @@ const router = createRouter({
         ...riderRoutes,
         ...inventoryRoutes,
         ...medicineRoutes,
+        ...userRoutes,
+        ...settingsRoutes,
+        ...activityLogRoutes,
         {
           path: ':pathMatch(.*)*',
           name: 'not-found',
@@ -135,5 +148,8 @@ setSessionEndedHandler(() => {
     router.push({ name: 'login', query: { redirect: current.fullPath } });
   }
 });
+
+// The role or its permissions changed since the page was loaded: show the right menu.
+setAccessDeniedHandler(() => useAuthStore().refresh());
 
 export default router;

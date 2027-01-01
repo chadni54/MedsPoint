@@ -52,13 +52,13 @@ Not in the wireframe PDF supplied. AUTH-16 lists its contents.
 
 Ask before inventing a layout. If told to go ahead, reuse the layouts above.
 
-- Users & roles: list, add, edit, permissions by user type
+- Users & roles: drawn on 1 January 2027, see `users-roles-module`
 - Set password from an invite link
 - Expired or used link
 - Errors on Reset Password
 - My profile, Change password
 - Rider app: sign in, wrong PIN, PIN locked, choose a new PIN
-- Activity logs
+- Activity logs: drawn on 1 January 2027, see `activity-logs-module`
 - Session ended, no permission
 - Add rider with a temporary PIN, Reset PIN
 - Empty or badly formed email and empty password on Login

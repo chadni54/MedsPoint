@@ -4,6 +4,8 @@ A small list that staff choose from on a GP request and an order, and the start 
 
 A medicine is made inactive, never deleted. Requests and orders hold a copy of the name, strength and unit, and orders also of the product name and dosage form, so a change here does not change them.
 
+Adding and editing are recorded in `medicine_events` with the person, the time, and the old and new values. No endpoint shows them yet.
+
 `name` is the generic name, and `product_name` the name on the pack. Each product is a medicine of its own, with its own stock. For one patient, a GP request treats a brand and its generic as the same medicine.
 
 ### GET /api/v1/medicines

@@ -15,6 +15,8 @@ use App\Domains\Reminders\Services\ReminderMailer;
 use App\Domains\Reminders\Services\ReminderSendService;
 use App\Domains\Reminders\Services\ReminderService;
 use App\Domains\Reminders\Services\ReminderSettingsService;
+use App\Domains\Settings\Enums\PatientMessage;
+use App\Domains\Settings\Services\PatientMessageService;
 use App\Shared\Responses\ApiResponse;
 use App\Shared\Support\PageMeta;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +29,7 @@ class ReminderController
         private readonly ReminderSendService $sends,
         private readonly ReminderSettingsService $settings,
         private readonly ReminderMailer $mailer,
+        private readonly PatientMessageService $patientMessages,
     ) {}
 
     public function search(SearchRemindersRequest $request): JsonResponse
@@ -40,6 +43,7 @@ class ReminderController
             'next_date' => $this->reminders->nextDate($filters),
             'is_setup_complete' => $this->settings->get()->isComplete(),
             'is_email_set_up' => $this->mailer->isSetUp(),
+            'is_email_switched_on' => $this->patientMessages->isSentByEmail(PatientMessage::ReminderToOrder),
             'meta' => PageMeta::of($page),
         ]);
     }

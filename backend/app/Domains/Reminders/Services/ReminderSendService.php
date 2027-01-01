@@ -2,6 +2,9 @@
 
 namespace App\Domains\Reminders\Services;
 
+use App\Domains\ActivityLogs\Enums\ActivityAction;
+use App\Domains\ActivityLogs\Services\ActivityRecorder;
+use App\Domains\ActivityLogs\Support\ActivityRecord;
 use App\Domains\Reminders\Enums\CloseReason;
 use App\Domains\Reminders\Enums\FailureReason;
 use App\Domains\Reminders\Enums\MessageResult;
@@ -18,6 +21,8 @@ use App\Domains\Reminders\Repositories\ReminderEventRepository;
 use App\Domains\Reminders\Repositories\ReminderMessageRepository;
 use App\Domains\Reminders\Repositories\ReminderRepository;
 use App\Domains\Reminders\Repositories\ReminderSettingsRepository;
+use App\Domains\Settings\Enums\PatientMessage;
+use App\Domains\Settings\Services\PatientMessageService;
 use App\Models\User;
 use App\Shared\Exceptions\ApiException;
 use App\Shared\Support\UkDate;
@@ -45,6 +50,8 @@ class ReminderSendService
         private readonly ReminderStops $stops,
         private readonly OrderedMedicines $ordered,
         private readonly ReminderMailer $mailer,
+        private readonly PatientMessageService $patientMessages,
+        private readonly ActivityRecorder $activity,
     ) {}
 
     /** REM-17, REM-44: runs every 5 minutes. */
@@ -53,8 +60,8 @@ class ReminderSendService
         $this->giveUpAbandoned();
         $this->each($this->reminders->waitingForReplyIds(), $this->markNoReply(...));
 
-        // The messages stay planned, and go when the mail account is set up.
-        if (! $this->mailer->isSetUp()) {
+        // The messages stay planned, and go when the mail account is set up. Switched off, they go to staff now.
+        if (! $this->mailer->isSetUp() && $this->patientMessages->isSentByEmail(PatientMessage::ReminderToOrder)) {
             if ($this->reminders->dueIds(UkDate::now()) !== []) {
                 Log::warning('Reminders are due, but the mail account for reminders is not set up.');
             }
@@ -180,10 +187,12 @@ class ReminderSendService
             // With an earlier email, the patient may still answer. Otherwise staff call now.
             if ($reminder->lastAccepted() === null) {
                 $this->stops->handToStaff($reminder, $problem, null);
+                $this->log(ActivityAction::RemindersNotSent, $reminder, null);
             }
         } else {
             $this->reminders->saveTime($reminder, $latest, ['status' => TimeStatus::Failed]);
             $this->stops->handToStaff($reminder, $problem, null);
+            $this->log(ActivityAction::RemindersNotSent, $reminder, null);
         }
     }
 
@@ -202,6 +211,7 @@ class ReminderSendService
         $patient = $reminder->currentPatient();
 
         return match (true) {
+            ! $this->patientMessages->isSentByEmail(PatientMessage::ReminderToOrder) => FailureReason::SwitchedOff,
             ! $patient->reminders_allowed => FailureReason::NoReminders,
             blank($patient->email) => FailureReason::NoEmail,
             // "Is due to run out on" a day in the past would be wrong.
@@ -349,6 +359,7 @@ class ReminderSendService
             }
 
             $this->events->record($reminder, ReminderEventType::Sent, $message->sentBy, ['message_id' => $message->id]);
+            $this->log(ActivityAction::RemindersSent, $reminder, $message->sentBy);
         });
     }
 
@@ -370,6 +381,14 @@ class ReminderSendService
         if ($reminder->status->isOpen()) {
             $this->stops->handToStaff($reminder, $reason, $message->sentBy);
         }
+
+        $this->log(ActivityAction::RemindersNotSent, $reminder, $message->sentBy);
+    }
+
+    /** @param ?User $user Null for a message that Medspoint sends at the planned time. */
+    private function log(ActivityAction $action, Reminder $reminder, ?User $user): void
+    {
+        $this->activity->record($action, $user, new ActivityRecord($reminder->currentPatient()->patient_code, 'reminder', $reminder->id));
     }
 
     private function finishTime(Reminder $reminder, ReminderMessage $message, TimeStatus $status): void
@@ -432,6 +451,7 @@ class ReminderSendService
     private function refusal(FailureReason $problem): ApiException
     {
         return match ($problem) {
+            FailureReason::SwitchedOff => new ApiException('Reminder emails are switched off in Settings. Call the patient.', 409, errorCode: 'REMINDER_EMAILS_OFF'),
             FailureReason::NoReminders => new ApiException('This patient asked for no reminders. Call the patient.', 409, errorCode: 'PATIENT_NO_REMINDERS'),
             FailureReason::NoEmail => new ApiException('This patient has no email address. Add one, or call the patient.', 409, errorCode: 'PATIENT_NO_EMAIL'),
             default => new ApiException('This medicine has already ended. Call the patient.', 409, errorCode: 'MEDICINE_ENDED'),

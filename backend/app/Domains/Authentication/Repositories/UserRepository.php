@@ -55,7 +55,13 @@ class UserRepository
      */
     public function save(User $user, array $attributes): User
     {
-        $user->forceFill($attributes)->save();
+        $user->forceFill($attributes);
+
+        if ($user->isDirty('status')) {
+            $user->forceFill(['status_changed_at' => now()]);
+        }
+
+        $user->save();
 
         return $user;
     }

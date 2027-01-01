@@ -21,28 +21,28 @@ class GpSurgeryController
 
     public function store(SaveGpSurgeryRequest $request): JsonResponse
     {
-        $surgery = $this->surgeries->add($request->validated());
+        $surgery = $this->surgeries->add($request->fields(), $request->validated('gp_name'), $request->user());
 
         return ApiResponse::success(['gp_surgery' => new GpSurgeryResource($surgery)], 'GP surgery added', 201);
     }
 
     public function update(SaveGpSurgeryRequest $request, string $surgery): JsonResponse
     {
-        $saved = $this->surgeries->edit($surgery, $request->validated());
+        $saved = $this->surgeries->edit($surgery, (int) $request->validated('version'), $request->fields(), $request->user());
 
         return ApiResponse::success(['gp_surgery' => new GpSurgeryResource($saved)], 'GP surgery saved');
     }
 
     public function storeGp(SaveGpRequest $request, string $surgery): JsonResponse
     {
-        $gp = $this->surgeries->addGp($surgery, $request->validated());
+        $gp = $this->surgeries->addGp($surgery, $request->validated(), $request->user());
 
         return ApiResponse::success(['gp' => new GpResource($gp)], 'GP added', 201);
     }
 
     public function updateGp(SaveGpRequest $request, string $gp): JsonResponse
     {
-        $saved = $this->surgeries->editGp($gp, $request->validated());
+        $saved = $this->surgeries->editGp($gp, $request->validated(), $request->user());
 
         return ApiResponse::success(['gp' => new GpResource($saved)], 'GP saved');
     }

@@ -25,10 +25,11 @@ export const REPLY_CHANNELS = { phone: 'Phone', email: 'Email', in_person: 'In p
 export const RESULTS = { queued: 'Sending', sent: 'Sent', delivered: 'Delivered', failed: 'Email failed', stopped: 'Not sent' };
 
 /** Nothing was sent, and sending again does not help: staff call the patient. */
-const NOT_SENT = { no_email: 'No email', no_reminders: 'No reminders', medicine_ended: 'Medicine ended' };
+const NOT_SENT = { no_email: 'No email', no_reminders: 'No reminders', switched_off: 'Emails are off', medicine_ended: 'Medicine ended' };
 export const FAILURES = {
   no_email: 'This patient has no email address. Add one, or call the patient.',
   no_reminders: 'This patient asked for no reminders. Call the patient.',
+  switched_off: 'Reminder emails are switched off in Settings. Call the patient.',
   medicine_ended: 'The medicine ended before the message could go. Call the patient.',
   address_refused: 'The mail server refused this address.',
   server_unavailable: 'The mail server could not be used.',

@@ -48,7 +48,7 @@ Route::middleware(['auth:sanctum', 'staff', 'throttle:api'])->group(function ():
         });
     });
 
-    Route::middleware('can:settings.manage')->group(function (): void {
+    Route::middleware(['can:settings.manage', 'throttle:setting-writes'])->group(function (): void {
         Route::post('/gp-surgeries', [GpSurgeryController::class, 'store']);
         Route::patch('/gp-surgeries/{surgery}', [GpSurgeryController::class, 'update'])->whereUuid('surgery');
         Route::post('/gp-surgeries/{surgery}/gps', [GpSurgeryController::class, 'storeGp'])->whereUuid('surgery');

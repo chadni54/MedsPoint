@@ -2,6 +2,9 @@
 
 namespace App\Domains\Packages\Services;
 
+use App\Domains\ActivityLogs\Enums\ActivityAction;
+use App\Domains\ActivityLogs\Services\ActivityRecorder;
+use App\Domains\ActivityLogs\Support\ActivityRecord;
 use App\Domains\Deliveries\Models\DeliveryRequest;
 use App\Domains\Deliveries\Services\DeliveryLookup;
 use App\Domains\Orders\Models\Order;
@@ -26,6 +29,7 @@ class PackageService
         private readonly PackageRepository $packages,
         private readonly PackingService $packing,
         private readonly DeliveryLookup $deliveries,
+        private readonly ActivityRecorder $activity,
     ) {}
 
     /** @return LengthAwarePaginator<int, PackageRow> */
@@ -95,7 +99,7 @@ class PackageService
             $this->packing->pack($order, $user);
             $number = NumberSequence::next('packages');
 
-            return $this->packages->create([
+            $package = $this->packages->create([
                 'package_number' => $number,
                 'package_code' => "PK-{$number}",
                 'order_id' => $order->id,
@@ -103,6 +107,9 @@ class PackageService
                 'ready_at' => now(),
                 'packed_by' => $user->id,
             ]);
+            $this->activity->record(ActivityAction::PackagesPacked, $user, $this->recordOf($package));
+
+            return $package;
         }));
     }
 
@@ -120,10 +127,16 @@ class PackageService
                 $this->refuse($this->barcodeProblems($order, $barcode));
                 $this->packing->recordNewBarcode($order, $package->barcode, $barcode, $user);
                 $this->packages->changeBarcode($package, $barcode);
+                $this->activity->record(ActivityAction::PackagesBarcodeChanged, $user, $this->recordOf($package));
             }
 
             return $package;
         }));
+    }
+
+    private function recordOf(Package $package): ActivityRecord
+    {
+        return new ActivityRecord($package->package_code, 'package', $package->id);
     }
 
     /**

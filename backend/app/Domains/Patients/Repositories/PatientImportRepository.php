@@ -2,6 +2,9 @@
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\ActivityLogs\Enums\ActivityAction;
+use App\Domains\ActivityLogs\Services\ActivityRecorder;
+use App\Domains\ActivityLogs\Support\ActivityRecord;
 use App\Domains\Patients\Enums\ExportFormat;
 use App\Domains\Patients\Models\Patient;
 use App\Models\User;
@@ -10,7 +13,9 @@ use Illuminate\Support\Facades\DB;
 
 class PatientImportRepository
 {
-    /** Who imported, when and how many. The file and its name are not kept. */
+    public function __construct(private readonly ActivityRecorder $activity) {}
+
+    /** Call inside a transaction. Who imported, when and how many. The file and its name are not kept. */
     public function record(User $user, ExportFormat $format, int $rowCount, int $addedCount): void
     {
         DB::table('patient_imports')->insert([
@@ -20,6 +25,7 @@ class PatientImportRepository
             'added_count' => $addedCount,
             'created_at' => now(),
         ]);
+        $this->activity->record(ActivityAction::PatientsImported, $user, new ActivityRecord($addedCount === 1 ? '1 patient' : "{$addedCount} patients"));
     }
 
     /**

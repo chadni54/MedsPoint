@@ -19,6 +19,7 @@ class GpSurgeryResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'is_active' => $this->is_active,
+            'version' => $this->version,
             'gps' => GpResource::collection($this->gps),
         ];
     }
