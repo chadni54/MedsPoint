@@ -11,7 +11,7 @@ class MedicineRepository
     /** @return Collection<int, Medicine> Inactive ones included, with their batches. */
     public function all(): Collection
     {
-        return Medicine::query()->with('batches')->orderBy('name')->orderBy('strength')->orderBy('unit')->get();
+        return Medicine::query()->with('batches')->orderBy('name')->orderBy('strength')->orderBy('product_name')->orderBy('unit')->orderBy('product_code')->get();
     }
 
     /**
@@ -21,6 +21,18 @@ class MedicineRepository
     public function findMany(array $ids): Collection
     {
         return Medicine::query()->whereKey($ids)->get()->keyBy('id');
+    }
+
+    public function findByReference(string $reference, ?string $exceptId): ?Medicine
+    {
+        return Medicine::query()->where('rxweb_product_ref', $reference)
+            ->when($exceptId !== null, fn ($query) => $query->whereKeyNot($exceptId))
+            ->first();
+    }
+
+    public function keyExists(string $uniqueKey): bool
+    {
+        return Medicine::query()->where('unique_key', $uniqueKey)->exists();
     }
 
     public function findOrFail(string $id): Medicine

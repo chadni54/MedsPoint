@@ -25,6 +25,8 @@ class OrderItemResource extends JsonResource
             'medicine_id' => $this->medicine_id,
             'medicine_name' => $this->medicine_name,
             'strength' => $this->strength,
+            'product_name' => $this->product_name,
+            'dosage_form' => $this->dosage_form?->value,
             'label' => $this->label(),
             'quantity' => $this->quantity,
             'quantity_unit' => $this->quantity_unit->value,

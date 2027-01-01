@@ -19,9 +19,10 @@ class StockOverviewResource extends JsonResource
 
         return [
             'id' => $medicine->id,
+            'product_code' => $medicine->product_code,
             'name' => $medicine->name,
             'strength' => $medicine->strength,
-            'label' => $medicine->label(),
+            'label' => $medicine->fullLabel(),
             'unit' => $medicine->unit->value,
             'pack_size' => $medicine->pack_size,
             'is_active' => $medicine->is_active,

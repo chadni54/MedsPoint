@@ -36,6 +36,16 @@ class CreateAndEditTest extends GpRequestsTestCase
         $this->assertDatabaseHas('gp_request_events', ['gp_request_id' => $first->id, 'event' => 'created', 'done_by' => $this->user->id]);
     }
 
+    /** MED-20 */
+    public function test_a_brand_and_its_generic_are_the_same_medicine(): void
+    {
+        $brand = Medicine::factory()->create(['name' => 'Omeprazole', 'strength' => '20 mg', 'product_name' => 'Losec', 'unit' => 'capsules']);
+
+        $this->browser->post(self::URL, $this->form(['items' => [$this->item($this->medicine), $this->item($brand)]]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors', ['items.1.medicine_id' => ['Omeprazole 20 mg is added twice. Remove one row.']]);
+    }
+
     /** GP-18 */
     public function test_a_draft_may_miss_the_source_but_a_request_to_send_may_not(): void
     {

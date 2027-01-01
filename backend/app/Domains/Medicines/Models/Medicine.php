@@ -3,6 +3,7 @@
 namespace App\Domains\Medicines\Models;
 
 use App\Domains\Inventory\Models\StockBatch;
+use App\Domains\Medicines\Enums\DosageForm;
 use App\Domains\Medicines\Enums\MedicineUnit;
 use Database\Factories\MedicineFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -24,14 +25,32 @@ class Medicine extends Model
     protected static function booted(): void
     {
         static::saving(function (Medicine $medicine): void {
-            $parts = [$medicine->name, $medicine->strength, $medicine->unit->value];
-            $medicine->unique_key = preg_replace('/\s+/u', '', Str::lower(implode('|', $parts)));
+            $medicine->unique_key = $medicine->uniqueKey();
         });
+    }
+
+    /** MED-09: two medicines with the same key are the same one. */
+    public function uniqueKey(bool $withForm = true): string
+    {
+        $parts = [
+            $this->name, $this->strength, $this->unit->value, $this->product_name,
+            $withForm ? $this->dosage_form?->value : null,
+        ];
+
+        // A "|" in a name must not look like the next part.
+        return implode('|', array_map(self::plain(...), $parts));
+    }
+
+    /** Without letter case and spaces, so "20mg" is "20 mg". */
+    public static function plain(?string $text): string
+    {
+        return str_replace('|', '/', preg_replace('/\s+/u', '', Str::lower($text ?? '')));
     }
 
     protected function casts(): array
     {
         return [
+            'dosage_form' => DosageForm::class,
             'unit' => MedicineUnit::class,
             'pack_size' => 'integer',
             'is_active' => 'boolean',
@@ -80,7 +99,23 @@ class Medicine extends Model
         return trim("{$this->name} {$this->strength}");
     }
 
-    /** The same for "Omeprazole 20 mg" as tablets and as capsules. */
+    /** "Omeprazole 20 mg (Losec, gastro-resistant capsule)", where two products must not be mixed up. */
+    public function fullLabel(): string
+    {
+        return self::describe($this->name, $this->strength, $this->product_name, $this->dosage_form);
+    }
+
+    public static function describe(string $name, string $strength, ?string $productName, ?DosageForm $form): string
+    {
+        $details = implode(', ', array_filter([$productName, $form?->label()]));
+
+        return trim("{$name} {$strength}").($details === '' ? '' : " ({$details})");
+    }
+
+    /**
+     * Without the product name on purpose: a brand and its generic are the same treatment.
+     * The same for "Omeprazole 20 mg" as tablets and as capsules.
+     */
     public function nameKey(): string
     {
         return Str::lower(Str::squish($this->label()));

@@ -183,7 +183,7 @@ class StockService
 
         if (array_sum(array_column($picks, 'quantity')) !== $quantity) {
             throw ValidationException::withMessages([
-                'batches' => "{$medicine->label()}: choose batches for exactly {$medicine->unit->quantity($quantity)}.",
+                'batches' => "{$medicine->fullLabel()}: choose batches for exactly {$medicine->unit->quantity($quantity)}.",
             ]);
         }
 
@@ -193,7 +193,7 @@ class StockService
             // Used up or changed by somebody else since the page was opened, or expired.
             if ($batch === null || $batch->quantity < $pick['quantity']) {
                 throw new ApiException(
-                    "{$medicine->label()}: a chosen batch does not have enough stock any more. Check the batches and finish again.",
+                    "{$medicine->fullLabel()}: a chosen batch does not have enough stock any more. Check the batches and finish again.",
                     409,
                     errorCode: 'BATCH_CHANGED',
                 );

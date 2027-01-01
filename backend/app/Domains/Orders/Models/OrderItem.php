@@ -3,6 +3,7 @@
 namespace App\Domains\Orders\Models;
 
 use App\Domains\Inventory\Models\StockMovement;
+use App\Domains\Medicines\Enums\DosageForm;
 use App\Domains\Medicines\Enums\MedicineUnit;
 use App\Domains\Medicines\Models\Medicine;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -22,6 +23,7 @@ class OrderItem extends Model
     protected function casts(): array
     {
         return [
+            'dosage_form' => DosageForm::class,
             'quantity' => 'integer',
             'quantity_unit' => MedicineUnit::class,
             'days_of_supply' => 'integer',
@@ -48,10 +50,10 @@ class OrderItem extends Model
         return $this->hasMany(StockMovement::class)->orderBy('id');
     }
 
-    /** "Metformin 500 mg" */
+    /** "Metformin 500 mg (Glucophage, tablet)", so that staff take the right product. */
     public function label(): string
     {
-        return trim("{$this->medicine_name} {$this->strength}");
+        return Medicine::describe($this->medicine_name, $this->strength, $this->product_name, $this->dosage_form);
     }
 
     /** "30 tablets" */

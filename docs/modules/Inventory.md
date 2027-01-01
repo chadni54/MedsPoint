@@ -41,7 +41,7 @@ Returns a page of 25 medicines. Alerts come first, then the ones that run out fi
 
 | Query parameter | Type | Required | Rules |
 | --- | --- | --- | --- |
-| `search` | string | no | max 120, a part of the name and strength |
+| `search` | string | no | max 120, a part of the name and strength, or of the product name |
 | `view` | string | no | `attention` (an alert or expired stock), `expired`, `expiring_soon` (within 90 days) or a state |
 | `page` | integer | no | 1 or more |
 
@@ -90,9 +90,10 @@ Returns how many medicines have an alert or expired stock.
   "data": {
     "medicine": {
       "id": "019b7400-0000-7000-8000-000000000010",
+      "product_code": "MED-1002",
       "name": "Paracetamol",
       "strength": "500 mg",
-      "label": "Paracetamol 500 mg",
+      "label": "Paracetamol 500 mg (Panadol, tablet)",
       "unit": "tablets",
       "pack_size": 28,
       "is_active": true,

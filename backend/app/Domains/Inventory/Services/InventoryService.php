@@ -38,7 +38,7 @@ class InventoryService
     public function search(InventoryFilters $filters, int $page): array
     {
         $found = $this->shown()->filter(fn (StockOverview $row) => $filters->search === null
-            || str_contains($row->medicine->nameKey(), Str::lower($filters->search)));
+            || str_contains(Str::lower("{$row->medicine->nameKey()} {$row->medicine->product_name}"), Str::lower($filters->search)));
 
         $counts = [
             'all' => $found->count(),

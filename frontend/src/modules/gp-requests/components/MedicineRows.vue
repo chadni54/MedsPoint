@@ -69,13 +69,14 @@ export const emptyRow = () => newRow({ name: '', medicine_id: '', quantity: '' }
 import { computed } from 'vue';
 import { XMarkIcon } from '@heroicons/vue/20/solid';
 import FieldError from '@/components/ui/FieldError.vue';
+import { productDetails } from '@/modules/medicines/labels';
 import { formatDate } from '@/utils/format';
 
 const CONTROL =
   'block h-11 w-full min-w-28 rounded-md border bg-white px-3 placeholder:text-slate-500 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 disabled:bg-slate-100';
 
 const props = defineProps({
-  // What can be chosen: { id, name, strength, unit }.
+  // What can be chosen: { id, name, product_name, strength, dosage_form, unit }.
   medicines: { type: Array, required: true },
   // Medicine ID => "YYYY-MM-DD".
   endDates: { type: Object, default: () => ({}) },
@@ -86,11 +87,11 @@ const rows = defineModel({ type: Array, required: true });
 const names = computed(() => [...new Set(props.medicines.map(({ name }) => name))].sort((a, b) => a.localeCompare(b)));
 const variants = (name) => props.medicines.filter((medicine) => medicine.name === name);
 
-/** The unit is needed only when one strength exists as tablets and as capsules. */
+/** The form and product are needed only when one strength exists more than once. */
 function variantLabel(medicine) {
   const strength = medicine.strength || 'No strength';
   const isShared = variants(medicine.name).filter((other) => other.strength === medicine.strength).length > 1;
-  return isShared ? `${strength} (${medicine.unit})` : strength;
+  return isShared ? `${strength} (${productDetails(medicine)})` : strength;
 }
 
 function nameChanged(row) {

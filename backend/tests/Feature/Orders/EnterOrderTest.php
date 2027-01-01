@@ -340,6 +340,20 @@ class EnterOrderTest extends OrdersTestCase
         $this->browser->post(self::URL, $this->form())->assertUnprocessable()->assertJsonValidationErrorFor('items.0.medicine_id');
     }
 
+    /** MED-11, 19: staff must see which product to take, also after the list changed. */
+    public function test_an_order_keeps_the_product_name_and_form(): void
+    {
+        $this->amlodipine->forceFill(['product_name' => 'Istin', 'dosage_form' => 'tablet'])->save();
+        $order = $this->newOrder();
+        $this->amlodipine->forceFill(['product_name' => 'Other'])->save();
+
+        $this->browser->patch(self::URL."/{$order->id}", $this->form(['version' => 1, 'items' => [$this->item($this->amlodipine, 60)]]))->assertOk();
+        $this->browser->get(self::URL."/{$order->id}")
+            ->assertJsonPath('data.order.items.0.label', 'Amlodipine 5 mg (Istin, tablet)')
+            ->assertJsonPath('data.order.items.0.product_name', 'Istin')
+            ->assertJsonPath('data.order.items.0.dosage_form', 'tablet');
+    }
+
     /** GP-20, GP-47: the GP requests module reads the end dates here. */
     public function test_a_gp_request_knows_when_the_last_supply_ends(): void
     {

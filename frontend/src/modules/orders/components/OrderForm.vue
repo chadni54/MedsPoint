@@ -211,7 +211,18 @@ const requestHint = ref('');
 
 const chosenRequest = computed(() => gpRequests.value.find(({ id }) => id === form.gp_request_id));
 
-const choiceOf = (item) => ({ id: item.medicine_id, name: item.medicine_name, strength: item.strength, unit: item.quantity_unit });
+// The items of a GP request have no product name and dosage form: those come from the list.
+const choiceOf = (item) => {
+  const listed = medicines.value.find(({ id }) => id === item.medicine_id);
+  return {
+    id: item.medicine_id,
+    name: item.medicine_name,
+    strength: item.strength,
+    unit: item.quantity_unit,
+    product_name: item.product_name ?? listed?.product_name,
+    dosage_form: item.dosage_form === undefined ? listed?.dosage_form : item.dosage_form,
+  };
+};
 
 /**
  * An order keeps its own medicines, also when they became inactive or got another name. With a

@@ -17,6 +17,7 @@ class MedicineFactory extends Factory
     public function definition(): array
     {
         return [
+            'product_code' => 'TEST-'.fake()->unique()->numerify('######'),
             'name' => ucfirst(fake()->unique()->lexify('testmed??????')),
             'strength' => '20 mg',
             'unit' => 'tablets',

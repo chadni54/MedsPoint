@@ -92,7 +92,7 @@ class OrderMedicines
         $summary = [];
 
         foreach ($rows as $row) {
-            $name = trim("{$row['medicine_name']} {$row['strength']}");
+            $name = Medicine::describe($row['medicine_name'], $row['strength'], $row['product_name'], $row['dosage_form']);
             $quantity = $row['quantity_unit']->quantity($row['quantity']);
             $summary[] = "{$name}, {$quantity}, {$row['days_of_supply']} days from {$row['start_date']}";
         }
@@ -104,10 +104,12 @@ class OrderMedicines
     private function copyOf(Medicine $medicine, ?OrderItem $current): array
     {
         // A row that stays keeps the words that staff saw when they chose it.
-        return $current?->only(['medicine_id', 'medicine_name', 'strength', 'medicine_key', 'quantity_unit']) ?? [
+        return $current?->only(['medicine_id', 'medicine_name', 'strength', 'product_name', 'dosage_form', 'medicine_key', 'quantity_unit']) ?? [
             'medicine_id' => $medicine->id,
             'medicine_name' => $medicine->name,
             'strength' => $medicine->strength,
+            'product_name' => $medicine->product_name,
+            'dosage_form' => $medicine->dosage_form,
             'medicine_key' => $medicine->nameKey(),
             'quantity_unit' => $medicine->unit,
         ];

@@ -26,7 +26,7 @@
             <td>
               <select v-model="row.medicine_id" :disabled="row.strength === null" :class="control(index, 'medicine_id')" class="min-w-28" :aria-label="`Form ${index + 1}`" :aria-invalid="isWrong(index, 'medicine_id')">
                 <option value="" disabled>Select</option>
-                <option v-for="medicine in variants(row)" :key="medicine.id" :value="medicine.id">{{ FORMS[medicine.unit] ?? medicine.unit }}</option>
+                <option v-for="medicine in variants(row)" :key="medicine.id" :value="medicine.id">{{ productDetails(medicine) }}</option>
               </select>
             </td>
             <td v-for="field in NUMBERS" :key="field.name">
@@ -82,7 +82,8 @@ export const emptyRow = () => ({ ...rowOf({ medicine_name: '', medicine_id: '', 
 import { computed } from 'vue';
 import { XMarkIcon } from '@heroicons/vue/20/solid';
 import FieldError from '@/components/ui/FieldError.vue';
-import { FORMS, endsOn } from '@/modules/orders/labels';
+import { productDetails } from '@/modules/medicines/labels';
+import { endsOn } from '@/modules/orders/labels';
 import { formatDate } from '@/utils/format';
 
 const COLUMNS = ['Medicine', 'Strength', 'Form', 'Quantity', 'Days of supply', 'Start date', 'Ends on'];
@@ -94,7 +95,7 @@ const CONTROL =
   'block h-11 w-full rounded-md border bg-white px-2.5 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 disabled:bg-slate-100';
 
 const props = defineProps({
-  // What can be chosen: { id, name, strength, unit }.
+  // What can be chosen: { id, name, product_name, strength, dosage_form, unit }.
   medicines: { type: Array, required: true },
   errors: { type: Object, required: true },
 });

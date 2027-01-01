@@ -237,6 +237,8 @@ const loadError = ref('');
 // A request keeps its own medicines, also when they became inactive or got another name.
 const medicineChoices = computed(() => {
   const own = (props.request?.items ?? []).map((item) => ({
+    // Product name and dosage form, which a request does not copy.
+    ...medicines.value.find(({ id }) => id === item.medicine_id),
     id: item.medicine_id,
     name: item.medicine_name,
     strength: item.strength,

@@ -16,8 +16,12 @@ class MedicineResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'product_code' => $this->product_code,
+            'rxweb_product_ref' => $this->rxweb_product_ref,
             'name' => $this->name,
+            'product_name' => $this->product_name,
             'strength' => $this->strength,
+            'dosage_form' => $this->dosage_form?->value,
             'unit' => $this->unit->value,
             'pack_size' => $this->pack_size,
             'is_active' => $this->is_active,

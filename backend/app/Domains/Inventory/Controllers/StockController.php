@@ -44,7 +44,7 @@ class StockController
     {
         return ApiResponse::success(
             ['medicine' => new StockOverviewResource($this->inventory->details($medicine->id))],
-            "{$message} {$medicine->label()}",
+            "{$message} {$medicine->fullLabel()}",
         );
     }
 }
