@@ -14,17 +14,12 @@ export const navigation = [
     items: [
       { label: 'Patients & customers', route: 'patients', icon: UsersIcon, permission: 'patients.view' },
       { label: 'Reminders', route: 'reminders', icon: BellIcon, permission: 'reminders.view' },
+      { label: 'GP surgeries', route: 'gp-surgeries', icon: BuildingOffice2Icon, permission: 'settings.manage' },
       { label: 'GP requests', route: 'gp-requests', icon: EnvelopeIcon, permission: 'gp_requests.view' },
       { label: 'Orders', route: 'orders', icon: ClipboardDocumentListIcon, permission: 'orders.view' },
+      { label: 'Medicines', route: 'medicines', icon: BeakerIcon, permission: 'settings.manage' },
       // The badge is the number of medicines that need attention.
       { label: 'Inventory', route: 'inventory', icon: ArchiveBoxIcon, permission: 'inventory.view', hasStockAlerts: true },
-    ],
-  },
-  {
-    title: 'Manage',
-    items: [
-      { label: 'GP surgeries', route: 'gp-surgeries', icon: BuildingOffice2Icon, permission: 'settings.manage' },
-      { label: 'Medicines', route: 'medicines', icon: BeakerIcon, permission: 'settings.manage' },
     ],
   },
 ];

@@ -2,7 +2,7 @@
 
 **There are no wireframes for Inventory.** The screens were designed while building, on 1 January 2027. If wireframes arrive, follow those.
 
-The shared layout is in the `patients-module` skill. "Inventory" is in the Pharmacy group of the sidebar, below Orders, with the number of medicines that need attention.
+The shared layout is in the `patients-module` skill. "Inventory" is in the Pharmacy group of the sidebar, below Medicines, with the number of medicines that need attention.
 
 ## Inventory list (`InventoryListPage.vue`)
 

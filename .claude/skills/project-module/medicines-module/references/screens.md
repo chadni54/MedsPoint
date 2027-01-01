@@ -4,7 +4,7 @@
 
 ## Medicines page (`MedicinesPage.vue`)
 
-At `settings/medicines`, under Manage in the sidebar, for `settings.manage`.
+At `settings/medicines`, in the Pharmacy group of the sidebar, between Orders and Inventory, for `settings.manage`.
 
 - Columns: Product ID, Medicine with the product name below it, Strength, Form, Pack size, RXWeb ref, In stock, Status, Action
 - Search in the browser: name with strength, product name, product ID and RXWeb ref
