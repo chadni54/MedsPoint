@@ -5,13 +5,16 @@ namespace Tests\Feature\Inventory;
 use App\Domains\Inventory\Models\StockBatch;
 use App\Domains\Inventory\Models\StockMovement;
 use App\Domains\Medicines\Models\Medicine;
+use App\Domains\Orders\Models\Order;
+use App\Domains\Patients\Models\Patient;
 use App\Shared\Support\UkDate;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Feature\Orders\OrdersTestCase;
 use Tests\Support\Browser;
 
-/** Orders are needed too, because dispensing is the usage. The time is 22/12/2026, 11:15. */
+/** Orders are needed too, because they say when a patient needs a medicine again. The time is 22/12/2026, 11:15. */
 abstract class InventoryTestCase extends OrdersTestCase
 {
     protected Medicine $medicine;
@@ -21,6 +24,7 @@ abstract class InventoryTestCase extends OrdersTestCase
         parent::setUp();
         config(['inventory.limits.writes_per_minute' => 1000]);
         $this->medicine = $this->medicine('Paracetamol', '500 mg', 0);
+        $this->medicine->forceFill(['pack_size' => 28])->save();
     }
 
     protected function url(string $action = '', ?Medicine $medicine = null): string
@@ -32,7 +36,7 @@ abstract class InventoryTestCase extends OrdersTestCase
     protected function stockIn(int $quantity, string $batch = 'A1', string $expiresOn = '2027-12-31', array $changes = []): TestResponse
     {
         return $this->browser->post($this->url('stock-in'), [
-            'quantity' => $quantity, 'batch_number' => $batch, 'expires_on' => $expiresOn, 'request_id' => (string) Str::uuid(), ...$changes,
+            'quantity' => $quantity, 'batch_number' => $batch, 'expires_on' => $expiresOn, 'happened_on' => UkDate::today(), 'request_id' => (string) Str::uuid(), ...$changes,
         ]);
     }
 
@@ -40,7 +44,7 @@ abstract class InventoryTestCase extends OrdersTestCase
     protected function stockOut(StockBatch $batch, int $quantity, array $changes = []): TestResponse
     {
         return $this->browser->post($this->url('stock-out'), [
-            'batch_id' => $batch->id, 'quantity' => $quantity, 'reason' => 'damaged', 'request_id' => (string) Str::uuid(), ...$changes,
+            'batch_id' => $batch->id, 'quantity' => $quantity, 'reason' => 'damaged', 'happened_on' => UkDate::today(), 'request_id' => (string) Str::uuid(), ...$changes,
         ]);
     }
 
@@ -49,8 +53,25 @@ abstract class InventoryTestCase extends OrdersTestCase
     {
         return $this->browser->post($this->url('adjustments'), [
             'batch_id' => $batch->id, 'seen_quantity' => $seen, 'counted_quantity' => $counted, 'reason' => 'count',
-            'request_id' => (string) Str::uuid(), ...$changes,
+            'happened_on' => UkDate::today(), 'request_id' => (string) Str::uuid(), ...$changes,
         ]);
+    }
+
+    /**
+     * A repeat supply that left the pharmacy and ends on a day.
+     *
+     * @param  array<string, mixed>  $order  Changed afterwards, without the form.
+     */
+    protected function supply(string $endsOn, int $quantity = 28, ?Patient $patient = null, array $order = [], ?Medicine $medicine = null): Order
+    {
+        $supply = $this->orderIn('packed', [
+            'patient_id' => ($patient ?? $this->newPatient())->id,
+            'items' => [$this->item($medicine ?? $this->medicine, $quantity)],
+        ]);
+        $supply->forceFill(['prescription_type' => 'repeat', ...$order])->save();
+        DB::table('order_items')->where('order_id', $supply->id)->update(['ends_on' => $endsOn]);
+
+        return $supply;
     }
 
     protected function batch(string $number = 'A1'): StockBatch

@@ -17,8 +17,8 @@ export const navigation = [
       { label: 'GP surgeries', route: 'gp-surgeries', icon: BuildingOffice2Icon, permission: 'settings.manage' },
       { label: 'GP requests', route: 'gp-requests', icon: EnvelopeIcon, permission: 'gp_requests.view' },
       { label: 'Orders', route: 'orders', icon: ClipboardDocumentListIcon, permission: 'orders.view' },
-      { label: 'Medicines', route: 'medicines', icon: BeakerIcon, permission: 'settings.manage' },
-      // The badge is the number of medicines that need attention.
+      { label: 'Medicines', route: 'medicines', icon: BeakerIcon, permission: 'medicines.view' },
+      // The badge is the number of medicines that are low in stock.
       { label: 'Inventory', route: 'inventory', icon: ArchiveBoxIcon, permission: 'inventory.view', hasStockAlerts: true },
     ],
   },

@@ -18,6 +18,7 @@ class ReceiveStockRequest extends StockChangeRequest
             'expires_on' => ['bail', 'required', 'string', 'date_format:Y-m-d', 'after_or_equal:'.UkDate::today(), 'before:2100-01-01'],
             'reference' => ['nullable', 'string', 'max:60', new NoNhsNumber('Remove the NHS number.')],
             'note' => ['nullable', 'string', 'max:500', new NoNhsNumber('Remove the NHS number.')],
+            'happened_on' => $this->dateRules(),
             'request_id' => $this->requestIdRules(),
         ];
     }
@@ -34,7 +35,7 @@ class ReceiveStockRequest extends StockChangeRequest
         ];
     }
 
-    /** @return array{batch_number: string, expires_on: string, quantity: int, reference: ?string, note: ?string, request_id: string} */
+    /** @return array{batch_number: string, expires_on: string, quantity: int, reference: ?string, note: ?string, happened_on: string, request_id: string} */
     public function fields(): array
     {
         return [
@@ -43,6 +44,7 @@ class ReceiveStockRequest extends StockChangeRequest
             'quantity' => (int) $this->validated('quantity'),
             'reference' => $this->validated('reference'),
             'note' => $this->validated('note'),
+            'happened_on' => $this->validated('happened_on'),
             'request_id' => $this->validated('request_id'),
         ];
     }

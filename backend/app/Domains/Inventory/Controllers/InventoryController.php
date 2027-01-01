@@ -3,16 +3,19 @@
 namespace App\Domains\Inventory\Controllers;
 
 use App\Domains\Inventory\Enums\MovementKind;
+use App\Domains\Inventory\Requests\ForecastRequest;
 use App\Domains\Inventory\Requests\ListInventoryRequest;
 use App\Domains\Inventory\Requests\ListMovementsRequest;
-use App\Domains\Inventory\Requests\SaveLevelsRequest;
-use App\Domains\Inventory\Requests\UsageRequest;
+use App\Domains\Inventory\Requests\SaveInventorySettingsRequest;
+use App\Domains\Inventory\Resources\InventorySettingsResource;
 use App\Domains\Inventory\Resources\StockMovementResource;
 use App\Domains\Inventory\Resources\StockOverviewResource;
 use App\Domains\Inventory\Services\InventoryService;
+use App\Domains\Inventory\Support\InventoryFilters;
 use App\Shared\Responses\ApiResponse;
 use App\Shared\Support\PageMeta;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class InventoryController
 {
@@ -20,23 +23,38 @@ class InventoryController
 
     public function index(ListInventoryRequest $request): JsonResponse
     {
-        ['page' => $page, 'counts' => $counts] = $this->inventory->search($request->filters(), $request->page());
+        return $this->list($this->inventory->search($request->filters(), $request->page()));
+    }
 
-        return ApiResponse::success([
-            'medicines' => StockOverviewResource::collection($page->getCollection()),
-            'counts' => $counts,
-            'meta' => PageMeta::of($page),
-        ]);
+    public function forecast(ForecastRequest $request): JsonResponse
+    {
+        return $this->list($this->inventory->search(new InventoryFilters, $request->page(), $request->days()));
     }
 
     public function alerts(): JsonResponse
     {
-        return ApiResponse::success(['count' => $this->inventory->alertCount()]);
+        return ApiResponse::success(['count' => $this->inventory->lowCount()]);
     }
 
     public function show(string $medicine): JsonResponse
     {
-        return ApiResponse::success(['medicine' => $this->resource($medicine)]);
+        return ApiResponse::success([
+            'medicine' => new StockOverviewResource($this->inventory->details($medicine)),
+            'safety_buffer_percent' => $this->bufferPercent(),
+        ]);
+    }
+
+    /** The only answer here with names of patients, so its route asks for a second permission. */
+    public function patientsDue(ForecastRequest $request, string $medicine): JsonResponse
+    {
+        $overview = $this->inventory->details($medicine, $request->days());
+        $page = $this->inventory->patientsDue($overview->medicine, $request->days(), $request->page());
+
+        return ApiResponse::success([
+            'medicine' => new StockOverviewResource($overview),
+            'patients' => $page->items(),
+            'meta' => PageMeta::of($page),
+        ]);
     }
 
     public function movements(ListMovementsRequest $request, string $medicine): JsonResponse
@@ -55,20 +73,31 @@ class InventoryController
         ]);
     }
 
-    public function usage(UsageRequest $request, string $medicine): JsonResponse
+    public function settings(): JsonResponse
     {
-        return ApiResponse::success(['usage' => $this->inventory->usage($medicine, $request->validated('by') ?? 'day')]);
+        return ApiResponse::success(['settings' => new InventorySettingsResource($this->inventory->settings())]);
     }
 
-    public function setLevels(SaveLevelsRequest $request, string $medicine): JsonResponse
+    public function saveSettings(SaveInventorySettingsRequest $request): JsonResponse
     {
-        $this->inventory->setLevels($medicine, $request->level('minimum_stock'), $request->level('reorder_level'));
+        $settings = $this->inventory->saveSettings((int) $request->validated('safety_buffer_percent'), $request->user());
 
-        return ApiResponse::success(['medicine' => $this->resource($medicine)], 'Stock levels saved');
+        return ApiResponse::success(['settings' => new InventorySettingsResource($settings)], 'Forecast settings are saved');
     }
 
-    private function resource(string $medicineId): StockOverviewResource
+    /** @param array{page: LengthAwarePaginator, counts: array<string, int>} $found */
+    private function list(array $found): JsonResponse
     {
-        return new StockOverviewResource($this->inventory->details($medicineId));
+        return ApiResponse::success([
+            'medicines' => StockOverviewResource::collection($found['page']->getCollection()),
+            'counts' => $found['counts'],
+            'safety_buffer_percent' => $this->bufferPercent(),
+            'meta' => PageMeta::of($found['page']),
+        ]);
+    }
+
+    private function bufferPercent(): int
+    {
+        return $this->inventory->settings()->safety_buffer_percent;
     }
 }

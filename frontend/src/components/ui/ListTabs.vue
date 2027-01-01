@@ -9,7 +9,7 @@
       :aria-current="tab === open ? 'true' : undefined"
       @click="emit('open', tab)"
     >
-      {{ title }}<template v-if="counts"> ({{ counts[tab || 'all'] }})</template>
+      {{ title }}<template v-if="counts?.[tab || 'all'] !== undefined"> ({{ counts[tab || 'all'] }})</template>
     </button>
   </nav>
 </template>
@@ -21,7 +21,7 @@ defineProps({
   // tab => title
   tabs: { type: Object, required: true },
   open: { type: String, required: true },
-  // tab => number, or null while loading.
+  // tab => number, or null while loading. A tab can be without one.
   counts: { type: Object, default: null },
 });
 const emit = defineEmits(['open']);

@@ -1,25 +1,31 @@
 <?php
 
-// The forecast rules still need MedPoint's approval, so change these numbers only here.
+// The safety buffer itself is in the table inventory_settings, because staff change it.
 return [
 
     'list' => [
         'per_page' => 25,
     ],
 
-    'forecast' => [
-        // The average is taken over this many days, without today.
-        'usage_days' => 30,
-        // With fewer days of history there is no forecast.
-        'min_history_days' => 14,
-        // Days from ordering to receiving. "Runs out soon" starts here.
-        'lead_days' => 7,
-        // How long a new order must last.
-        'cover_days' => 30,
+    // Stock is low when it is below the demand of these days plus the safety buffer.
+    'low_stock_days' => 14,
+
+    // What staff can choose on the Forecast tab.
+    'forecast_days' => [7, 15, 30],
+
+    // A repeat patient whose medicine ended is still expected for this many days.
+    'overdue_days' => 14,
+
+    'buffer' => [
+        'min_percent' => 15,
+        'max_percent' => 20,
     ],
 
     // A batch that expires within this many days is shown as expiring soon.
     'expiring_days' => 90,
+
+    // How far back the date of a stock change may be.
+    'change_days_back' => 30,
 
     'max_stock' => 1_000_000,
 

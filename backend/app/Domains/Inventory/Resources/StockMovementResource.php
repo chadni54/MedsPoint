@@ -25,9 +25,11 @@ class StockMovementResource extends JsonResource
             'reason' => $this->reason?->value,
             'reference' => $this->reference,
             'note' => $this->note,
-            // Only the code. INV-37: no patient details in Inventory.
+            // Only the code. INV-37: no patient details in the history.
             'order' => $order === null ? null : ['id' => $order->id, 'order_code' => $order->order_code],
             'done_by' => $this->doneBy?->full_name,
+            // The day that staff chose. "created_at" is when it was typed in.
+            'happened_on' => $this->happened_on,
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

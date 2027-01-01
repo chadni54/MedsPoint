@@ -18,7 +18,7 @@
               <component :is="item.icon" class="h-4.5 w-4.5" aria-hidden="true" />
               {{ item.label }}
               <span v-if="item.hasStockAlerts && stockAlerts.count" class="ml-auto rounded-full border border-red-800 bg-white px-2 text-xs font-semibold text-red-800">
-                {{ stockAlerts.count }}<span class="sr-only"> need attention</span>
+                {{ stockAlerts.count }}<span class="sr-only"> low in stock</span>
               </span>
             </RouterLink>
           </li>

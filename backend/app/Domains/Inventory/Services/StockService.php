@@ -10,6 +10,7 @@ use App\Domains\Inventory\Support\BatchPicker;
 use App\Domains\Medicines\Models\Medicine;
 use App\Models\User;
 use App\Shared\Exceptions\ApiException;
+use App\Shared\Support\UkDate;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -28,7 +29,7 @@ class StockService
     /**
      * INV-07. A batch that is already known gets the quantity added.
      *
-     * @param  array{batch_number: string, expires_on: string, quantity: int, reference: ?string, note: ?string, request_id: string}  $input
+     * @param  array{batch_number: string, expires_on: string, quantity: int, reference: ?string, note: ?string, happened_on: string, request_id: string}  $input
      */
     public function receive(string $medicineId, array $input, User $user): Medicine
     {
@@ -59,7 +60,7 @@ class StockService
                 MovementKind::StockIn,
                 $input['quantity'],
                 $user,
-                ['reference' => $input['reference'], 'note' => $input['note'], 'request_id' => $input['request_id']],
+                ['reference' => $input['reference'], 'note' => $input['note'], 'happened_on' => $input['happened_on'], 'request_id' => $input['request_id']],
             );
         });
     }
@@ -67,7 +68,7 @@ class StockService
     /**
      * INV-08. Expired stock leaves this way too.
      *
-     * @param  array{batch_id: string, quantity: int, reason: MovementReason, note: ?string, request_id: string}  $input
+     * @param  array{batch_id: string, quantity: int, reason: MovementReason, note: ?string, happened_on: string, request_id: string}  $input
      */
     public function remove(string $medicineId, array $input, User $user): Medicine
     {
@@ -85,7 +86,7 @@ class StockService
             }
 
             $this->move($medicine, $batch, MovementKind::StockOut, -$input['quantity'], $user, [
-                'reason' => $input['reason'], 'note' => $input['note'], 'request_id' => $input['request_id'],
+                'reason' => $input['reason'], 'note' => $input['note'], 'happened_on' => $input['happened_on'], 'request_id' => $input['request_id'],
             ]);
         });
     }
@@ -93,7 +94,7 @@ class StockService
     /**
      * INV-10, INV-11
      *
-     * @param  array{batch_id: string, counted_quantity: int, seen_quantity: int, reason: MovementReason, note: ?string, request_id: string}  $input
+     * @param  array{batch_id: string, counted_quantity: int, seen_quantity: int, reason: MovementReason, note: ?string, happened_on: string, request_id: string}  $input
      */
     public function adjust(string $medicineId, array $input, User $user): Medicine
     {
@@ -121,7 +122,7 @@ class StockService
 
             $this->refuseTooMuch($medicine, $change, 'counted_quantity');
             $this->move($medicine, $batch, MovementKind::Adjustment, $change, $user, [
-                'reason' => $input['reason'], 'note' => $input['note'], 'request_id' => $input['request_id'],
+                'reason' => $input['reason'], 'note' => $input['note'], 'happened_on' => $input['happened_on'], 'request_id' => $input['request_id'],
             ]);
         });
     }
@@ -231,6 +232,7 @@ class StockService
             'quantity_change' => $change,
             'stock_after' => $stockBefore + $change,
             'done_by' => $user->id,
+            'happened_on' => UkDate::today(),
             ...$details,
         ]);
 

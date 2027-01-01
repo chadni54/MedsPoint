@@ -22,7 +22,7 @@ class ListInventoryRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:120'],
-            'view' => ['nullable', 'string', Rule::in(InventoryFilters::views())],
+            'status' => ['nullable', 'string', Rule::in(InventoryFilters::statuses())],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ];
     }
@@ -31,7 +31,7 @@ class ListInventoryRequest extends FormRequest
     {
         $search = Str::squish($this->validated('search') ?? '');
 
-        return new InventoryFilters($search === '' ? null : $search, $this->validated('view'));
+        return new InventoryFilters($search === '' ? null : $search, $this->validated('status'));
     }
 
     public function page(): int

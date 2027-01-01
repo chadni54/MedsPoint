@@ -1,10 +1,10 @@
 <template>
   <section>
     <div class="flex flex-wrap items-end justify-between gap-3">
-      <h2 class="font-semibold">History</h2>
+      <h2 class="font-semibold">Stock changes</h2>
       <div class="flex flex-wrap gap-3 text-sm">
-        <select v-model="filters.kind" aria-label="Kind" :class="FILTER">
-          <option value="">Kind: All</option>
+        <select v-model="filters.kind" aria-label="Change" :class="FILTER">
+          <option value="">Change: All</option>
           <option v-for="(label, value) in KINDS" :key="value" :value="value">{{ label }}</option>
         </select>
         <label class="flex items-center gap-2">From <input v-model="filters.from" type="date" :class="FILTER" /></label>
@@ -22,13 +22,14 @@
         </thead>
         <tbody :class="loading && 'opacity-60'">
           <tr v-for="row in movements" :key="row.id">
-            <td class="whitespace-nowrap">{{ formatDateTime(row.created_at) }}</td>
-            <td class="whitespace-nowrap">{{ KINDS[row.kind] }}</td>
-            <td class="whitespace-nowrap tabular-nums">{{ row.kind === 'batch_corrected' ? '—' : signed(row.quantity_change) }}</td>
-            <td class="tabular-nums">{{ row.stock_after }}</td>
+            <td class="whitespace-nowrap">{{ formatDate(row.happened_on) }}<span v-if="formatDayOf(row.created_at) !== formatDate(row.happened_on)" class="block text-slate-600">entered {{ formatDayOf(row.created_at) }}</span></td>
+            <td class="whitespace-nowrap">{{ KINDS[row.kind === 'dispensed' ? 'stock_out' : row.kind] }}</td>
+            <td class="whitespace-nowrap tabular-nums">{{ row.kind === 'batch_corrected' ? '—' : changeText(row.quantity_change, medicine) }}</td>
+            <td class="whitespace-nowrap tabular-nums">{{ inBoxes(row.stock_after, medicine) }}</td>
             <td>{{ row.batch_number || '—' }}</td>
             <td class="min-w-48 break-words">
               <template v-if="row.order">
+                Used for orders ·
                 <RouterLink v-if="authStore.can('orders.view')" :to="{ name: 'order', params: { id: row.order.id } }" class="text-link">{{ row.order.order_code }}</RouterLink>
                 <template v-else>{{ row.order.order_code }}</template>
               </template>
@@ -38,8 +39,9 @@
           </tr>
         </tbody>
       </table>
-      <p v-if="movements.length === 0 && !loadError" role="status" class="border-t border-slate-200 p-8 text-center text-sm text-slate-600">{{ loading ? 'Loading history…' : 'No changes found' }}</p>
+      <p v-if="movements.length === 0 && !loadError" role="status" class="border-t border-slate-200 p-8 text-center text-sm text-slate-600">{{ loading ? 'Loading changes…' : 'No changes found' }}</p>
     </div>
+    <p v-if="medicine.expired_quantity" class="mt-3 text-sm text-slate-600">“Stock after” counts expired stock too, until it is taken out.</p>
     <PageButtons v-if="meta?.total" :meta="meta" @change="openPage" />
   </section>
 </template>
@@ -49,14 +51,14 @@ import { onMounted, reactive, ref, watch } from 'vue';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
 import PageButtons from '@/components/ui/PageButtons.vue';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
-import { KINDS, REASONS, signed } from '@/modules/inventory/labels';
+import { KINDS, REASONS, changeText, inBoxes } from '@/modules/inventory/labels';
 import { inventoryService } from '@/modules/inventory/services/inventoryService';
-import { formatDateTime } from '@/utils/format';
+import { formatDate, formatDayOf } from '@/utils/format';
 
-const COLUMNS = ['Date and time', 'Kind', 'Change', 'Stock after', 'Batch', 'Details', 'Person'];
+const COLUMNS = ['Date', 'Change', 'Quantity', 'Stock after', 'Batch', 'Note', 'Staff'];
 const FILTER = 'h-10 cursor-pointer rounded-md border border-slate-500 bg-white px-2 focus:outline-2 focus:outline-brand-600';
 
-const props = defineProps({ medicineId: { type: String, required: true } });
+const props = defineProps({ medicine: { type: Object, required: true } });
 
 const authStore = useAuthStore();
 const filters = reactive({ kind: '', from: '', to: '' });
@@ -73,10 +75,10 @@ async function load() {
   loadError.value = '';
   try {
     const params = { kind: filters.kind || null, from: filters.from || null, to: filters.to || null, page: page.value };
-    const { data } = await inventoryService.movements(props.medicineId, params);
+    const { data } = await inventoryService.movements(props.medicine.id, params);
     if (request === latestRequest) ({ movements: movements.value, meta: meta.value } = data.data);
   } catch (error) {
-    if (request === latestRequest) loadError.value = Object.values(error.errors ?? {})[0]?.[0] ?? 'The history could not be loaded.';
+    if (request === latestRequest) loadError.value = Object.values(error.errors ?? {})[0]?.[0] ?? 'The stock changes could not be loaded.';
   } finally {
     if (request === latestRequest) loading.value = false;
   }

@@ -63,7 +63,8 @@ Every response has the same shape:
 - Stock is the sum of the batches of a medicine. Read it with `Medicine::usableStock()`, which leaves out expired batches, and load `batches` first.
 - Change stock only through `StockService` of Inventory. Each change saves the batch and a movement together. For an order: `lock()`, then check the number, then `dispense()`, in one transaction.
 - Read stock that you are about to change with a lock. In a MySQL transaction, a normal read can return what it was when the transaction began.
-- `StockForecast` is the only place with the forecast. Its rules are in `config/inventory.php` and are not approved yet.
+- `StockDemand` is the only place with the sums of the demand, and `OrderRepository::dueSupplies()` with the question who is due. The lists, the details and the alert all use them.
+- The demand depends on today's date, so it is never saved. The safety buffer is in `inventory_settings`, and the other limits in `config/inventory.php`.
 - `StockService` must not use the Orders module, which uses it. `InventoryService` reads orders through `OrderLookup`.
 - SQLite ignores row locks, so test changes to stock with MySQL too, on a separate database.
 

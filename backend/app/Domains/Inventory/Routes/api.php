@@ -8,9 +8,13 @@ Route::middleware(['auth:sanctum', 'staff', 'throttle:api'])->group(function ():
     Route::middleware('can:inventory.view')->group(function (): void {
         Route::get('/inventory', [InventoryController::class, 'index']);
         Route::get('/inventory/alerts', [InventoryController::class, 'alerts']);
+        Route::get('/inventory/forecast', [InventoryController::class, 'forecast']);
+        Route::get('/inventory/settings', [InventoryController::class, 'settings']);
         Route::get('/inventory/{medicine}', [InventoryController::class, 'show'])->whereUuid('medicine');
         Route::get('/inventory/{medicine}/movements', [InventoryController::class, 'movements'])->whereUuid('medicine');
-        Route::get('/inventory/{medicine}/usage', [InventoryController::class, 'usage'])->whereUuid('medicine');
+        // Who gets which medicine is health data.
+        Route::get('/inventory/{medicine}/patients-due', [InventoryController::class, 'patientsDue'])
+            ->middleware('can:patients.view')->whereUuid('medicine');
     });
 
     Route::middleware('throttle:inventory-writes')->group(function (): void {
@@ -22,7 +26,7 @@ Route::middleware(['auth:sanctum', 'staff', 'throttle:api'])->group(function ():
         Route::middleware('can:inventory.adjust')->group(function (): void {
             Route::post('/inventory/{medicine}/adjustments', [StockController::class, 'adjust'])->whereUuid('medicine');
             Route::patch('/inventory/{medicine}/batches/{batch}', [StockController::class, 'correctBatch'])->whereUuid(['medicine', 'batch']);
-            Route::put('/inventory/{medicine}/levels', [InventoryController::class, 'setLevels'])->whereUuid('medicine');
+            Route::put('/inventory/settings', [InventoryController::class, 'saveSettings']);
         });
     });
 });

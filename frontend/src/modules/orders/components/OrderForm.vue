@@ -221,6 +221,7 @@ const choiceOf = (item) => {
     unit: item.quantity_unit,
     product_name: item.product_name ?? listed?.product_name,
     dosage_form: item.dosage_form === undefined ? listed?.dosage_form : item.dosage_form,
+    pack_size: listed?.pack_size,
   };
 };
 

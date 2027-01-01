@@ -14,7 +14,7 @@ class ChangeStockTest extends InventoryTestCase
     {
         $this->stockIn(100, ' ab 1 ', changes: ['reference' => 'DN-1', 'note' => 'Morning delivery'])
             ->assertOk()
-            ->assertJsonPath('message', 'Stock added to Paracetamol 500 mg')
+            ->assertJsonPath('message', 'Stock updated')
             ->assertJsonPath('data.medicine.stock_quantity', 100)
             ->assertJsonPath('data.medicine.batches.0.batch_number', 'AB 1');
         $id = ['request_id' => (string) Str::uuid()];
@@ -28,7 +28,7 @@ class ChangeStockTest extends InventoryTestCase
             ->assertJsonPath('data.movements.1', [
                 'id' => StockMovement::query()->min('id'), 'kind' => 'stock_in', 'quantity_change' => 100, 'stock_after' => 100,
                 'batch_number' => 'AB 1', 'reason' => null, 'reference' => 'DN-1', 'note' => 'Morning delivery', 'order' => null,
-                'done_by' => $this->user->full_name, 'created_at' => '2026-12-22T11:15:00+00:00',
+                'done_by' => $this->user->full_name, 'happened_on' => '2026-12-22', 'created_at' => '2026-12-22T11:15:00+00:00',
             ]);
         $this->assertHistoryExplainsTheStock();
     }
@@ -74,6 +74,34 @@ class ChangeStockTest extends InventoryTestCase
         $this->assertHistoryExplainsTheStock();
     }
 
+    /** INV-53: the day is chosen, but the history keeps the order of typing. */
+    public function test_a_change_can_be_typed_in_later(): void
+    {
+        $this->stockIn(100)->assertOk()->assertJsonPath('data.medicine.last_change', ['on' => '2026-12-22', 'by' => $this->user->full_name]);
+        $this->stockOut($this->batch(), 10, ['happened_on' => '2026-12-18'])->assertOk();
+        $this->stockIn(1, changes: ['happened_on' => '2026-11-22'])->assertOk();
+        $this->browser->get($this->url('movements'))
+            ->assertJsonPath('data.movements.*.happened_on', ['2026-11-22', '2026-12-18', '2026-12-22'])
+            ->assertJsonPath('data.movements.*.stock_after', [91, 90, 100]);
+        $this->browser->get($this->url('movements').'?from=2026-12-18&to=2026-12-18')->assertJsonPath('data.meta.total', 1);
+
+        $this->stockIn(1, changes: ['happened_on' => '2026-12-23'])->assertUnprocessable()->assertJsonPath('errors.happened_on.0', 'Select today or an earlier date.');
+        $this->stockIn(1, changes: ['happened_on' => '2026-11-21'])->assertUnprocessable()->assertJsonPath('errors.happened_on.0', 'Select a date in the last 30 days.');
+        $this->assertHistoryExplainsTheStock();
+    }
+
+    /** INV-27, INV-54 */
+    public function test_says_when_the_medicine_is_no_longer_low(): void
+    {
+        $this->supply('2026-12-24', 56);
+        $this->browser->get('/api/v1/inventory/alerts')->assertJsonPath('data.count', 1);
+        // 2 boxes and the buffer of 1.
+        $this->stockIn(83)->assertOk()->assertJsonPath('data.medicine.status', 'low')->assertJsonPath('data.is_no_longer_low', false);
+        $this->stockIn(1)->assertOk()->assertJsonPath('data.medicine.status', 'in_stock')->assertJsonPath('data.is_no_longer_low', true);
+        $this->stockIn(1)->assertOk()->assertJsonPath('data.is_no_longer_low', false);
+        $this->browser->get('/api/v1/inventory/alerts')->assertJsonPath('data.count', 0);
+    }
+
     /** INV-41 */
     public function test_corrects_a_batch_and_keeps_the_old_values(): void
     {
@@ -95,7 +123,7 @@ class ChangeStockTest extends InventoryTestCase
     public function test_wrong_input_is_refused(): void
     {
         foreach ([['quantity' => 0], ['quantity' => 1.5], ['quantity' => 'x'], ['quantity' => [1]], ['quantity' => 1_000_001], ['batch_number' => ''], ['batch_number' => ['x']],
-            ['batch_number' => str_repeat('a', 51)], ['expires_on' => '31/12/2027'], ['expires_on' => null], ['request_id' => 'x'], ['request_id' => null], ['note' => str_repeat('a', 501)], ['note' => 'For 999 000 0018'], ['reference' => str_repeat('a', 61)]] as $wrong) {
+            ['batch_number' => str_repeat('a', 51)], ['expires_on' => '31/12/2027'], ['expires_on' => null], ['request_id' => 'x'], ['request_id' => null], ['happened_on' => null], ['happened_on' => '22/12/2026'], ['happened_on' => ['2026-12-22']], ['note' => str_repeat('a', 501)], ['note' => 'For 999 000 0018'], ['reference' => str_repeat('a', 61)]] as $wrong) {
             $this->stockIn(1, changes: $wrong)->assertUnprocessable()->assertJsonValidationErrorFor(array_key_first($wrong));
         }
 
@@ -108,7 +136,7 @@ class ChangeStockTest extends InventoryTestCase
         $this->adjust($other, 420, 1)->assertNotFound();
         $this->browser->patch($this->url("batches/{$other->id}"), ['batch_number' => 'X', 'expires_on' => '2027-12-31'])->assertNotFound();
         $this->browser->post('/api/v1/inventory/019b7400-0000-7000-8000-000000000000/stock-in', [
-            'quantity' => 1, 'batch_number' => 'A', 'expires_on' => '2027-12-31', 'request_id' => (string) Str::uuid(),
+            'quantity' => 1, 'batch_number' => 'A', 'expires_on' => '2027-12-31', 'happened_on' => '2026-12-22', 'request_id' => (string) Str::uuid(),
         ])->assertNotFound();
         $this->assertSame(420, $other->refresh()->quantity);
     }

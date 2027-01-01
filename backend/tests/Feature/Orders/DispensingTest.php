@@ -26,7 +26,7 @@ class DispensingTest extends OrdersTestCase
 
         [, $administrator] = $this->signIn('administrator');
         $administrator->post("/api/v1/inventory/{$lansoprazole->id}/stock-in", [
-            'quantity' => 18, 'batch_number' => 'NEW1', 'expires_on' => '2027-12-31', 'request_id' => (string) Str::uuid(),
+            'quantity' => 18, 'batch_number' => 'NEW1', 'expires_on' => '2027-12-31', 'happened_on' => '2026-12-22', 'request_id' => (string) Str::uuid(),
         ])->assertOk();
 
         $this->search()->assertJsonPath('data.orders.0.is_short', false);

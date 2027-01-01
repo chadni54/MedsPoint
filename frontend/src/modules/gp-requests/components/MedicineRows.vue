@@ -76,7 +76,7 @@ const CONTROL =
   'block h-11 w-full min-w-28 rounded-md border bg-white px-3 placeholder:text-slate-500 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 disabled:bg-slate-100';
 
 const props = defineProps({
-  // What can be chosen: { id, name, product_name, strength, dosage_form, unit }.
+  // What can be chosen: { id, name, product_name, strength, dosage_form, unit, pack_size }.
   medicines: { type: Array, required: true },
   // Medicine ID => "YYYY-MM-DD".
   endDates: { type: Object, default: () => ({}) },
@@ -90,8 +90,8 @@ const variants = (name) => props.medicines.filter((medicine) => medicine.name ==
 /** The form and product are needed only when one strength exists more than once. */
 function variantLabel(medicine) {
   const strength = medicine.strength || 'No strength';
-  const isShared = variants(medicine.name).filter((other) => other.strength === medicine.strength).length > 1;
-  return isShared ? `${strength} (${productDetails(medicine)})` : strength;
+  const same = variants(medicine.name).filter((other) => other.strength === medicine.strength);
+  return same.length > 1 ? `${strength} (${productDetails(medicine, same)})` : strength;
 }
 
 function nameChanged(row) {

@@ -2,7 +2,7 @@ import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { inventoryService } from '@/modules/inventory/services/inventoryService';
 
-/** How many medicines are low or have expired stock, for the sidebar. */
+/** How many medicines are low in stock, for the sidebar. */
 export const useStockAlertsStore = defineStore('stockAlerts', () => {
   const count = ref(0);
 

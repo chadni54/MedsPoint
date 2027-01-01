@@ -1,5 +1,5 @@
 <template>
-  <!-- The frame of the dialogs that change stock. -->
+  <!-- The frame of a small form about the stock. -->
   <BaseDialog ref="dialog" :title="title" @close="emit('close')">
     <form class="mt-4 space-y-4" novalidate @submit.prevent="submit">
       <slot :errors="errors" />

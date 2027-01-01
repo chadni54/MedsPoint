@@ -7,6 +7,7 @@ use App\Domains\Inventory\Repositories\StockRepository;
 use App\Domains\Medicines\Models\Medicine;
 use App\Domains\Medicines\Repositories\MedicineRepository;
 use App\Domains\Orders\Services\OrderLookup;
+use App\Models\User;
 use App\Shared\Support\NumberSequence;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
@@ -38,21 +39,24 @@ class MedicineService
         return $this->medicines->findMany($ids);
     }
 
-    /** @param array<string, mixed> $attributes */
-    public function add(array $attributes): Medicine
+    public function details(string $id): Medicine
     {
-        return $this->refusingRepeats(fn () => DB::transaction(function () use ($attributes): Medicine {
+        return $this->medicines->findOrFail($id)->load(['addedBy', 'batches']);
+    }
+
+    /** @param array<string, mixed> $attributes */
+    public function add(array $attributes, User $user): Medicine
+    {
+        return $this->refusingRepeats(fn () => DB::transaction(function () use ($attributes, $user): Medicine {
             $medicine = (new Medicine)->forceFill($attributes);
             $this->refuse($this->formProblem($medicine));
 
-            // Medicines from before the dosage form have none. The index cannot see that they are the same.
-            if ($this->medicines->keyExists($medicine->uniqueKey(withForm: false))) {
-                throw ValidationException::withMessages([
-                    'name' => 'This medicine is already in the list without a dosage form. Edit that one instead.',
-                ]);
-            }
+            $this->refuse($this->incompleteTwin($medicine));
 
-            return $this->medicines->save($medicine, ['product_code' => 'MED-'.NumberSequence::next('medicines')]);
+            return $this->medicines->save($medicine, [
+                'product_code' => 'MD-'.NumberSequence::next('medicines'),
+                'created_by' => $user->id,
+            ]);
         }), $attributes);
     }
 
@@ -88,6 +92,13 @@ class MedicineService
      */
     private function fixedFieldProblems(Medicine $old, Medicine $new): array
     {
+        $problems = [];
+
+        // MED-28: the boxes on the shelf would become more or fewer. Filling in an empty one is fine.
+        if ($old->pack_size !== null && $new->pack_size !== $old->pack_size && $old->stockOnShelf() > 0) {
+            $problems['pack_size'] = 'The pack size cannot change because this medicine has stock. Add a new medicine instead.';
+        }
+
         $changed = array_filter([
             'unit' => $new->unit !== $old->unit,
             // "20mg" to "20 mg" is only another spelling.
@@ -95,13 +106,36 @@ class MedicineService
         ]);
 
         if ($changed === [] || ! $this->isUsed($old->id)) {
-            return [];
+            return $problems;
         }
 
-        return array_intersect_key([
+        return $problems + array_intersect_key([
             'unit' => 'The unit cannot change because this medicine has stock, orders or GP requests. Add a new medicine instead.',
             'strength' => 'The strength cannot change because this medicine has stock, orders or GP requests. Add a new medicine instead.',
         ], $changed);
+    }
+
+    /**
+     * Medicines from before some fields do not have them. The index cannot see that they are the
+     * same, and the stock would be counted in two places.
+     *
+     * @return array<string, string>
+     */
+    private function incompleteTwin(Medicine $medicine): array
+    {
+        $keys = [];
+
+        // Every choice of empty fields: 1 to 7 in binary.
+        for ($choice = 1; $choice < 2 ** count(Medicine::DETAILS); $choice++) {
+            $without = array_values(array_filter(Medicine::DETAILS, fn (int $index) => ($choice >> $index) & 1, ARRAY_FILTER_USE_KEY));
+            $keys[] = $medicine->uniqueKey($without);
+        }
+
+        $twin = $this->medicines->findByKeys($keys);
+
+        return $twin === null ? [] : [
+            'name' => "This medicine is already in the list as {$twin->product_code}, but its details are not complete. Edit that one instead.",
+        ];
     }
 
     /** @return array<string, string> MED-13 */
@@ -137,14 +171,18 @@ class MedicineService
         try {
             return $save();
         } catch (UniqueConstraintViolationException) {
-            $reference = $attributes['rxweb_product_ref'] ?? null;
-            $other = $reference === null ? null : $this->medicines->findByReference($reference, $id);
+            $problems = [];
 
-            if ($other !== null) {
-                throw ValidationException::withMessages([
-                    'rxweb_product_ref' => "This RXWeb reference is already used for {$other->label()} ({$other->product_code}).",
-                ]);
+            foreach (['rxweb_product_ref' => 'RXWeb reference', 'dmd_code' => 'dm+d code'] as $field => $name) {
+                $value = $attributes[$field] ?? null;
+                $other = $value === null ? null : $this->medicines->findByReference($field, $value, $id);
+
+                if ($other !== null) {
+                    $problems[$field] = "This {$name} is already used for {$other->label()} ({$other->product_code}).";
+                }
             }
+
+            $this->refuse($problems);
 
             throw ValidationException::withMessages(['name' => 'This medicine is already in the list.']);
         }

@@ -35,11 +35,28 @@ export const DOSAGE_FORMS = {
   other: { label: 'Other', units: [] },
 };
 
-export const formLabel = ({ dosage_form: form, unit }) => DOSAGE_FORMS[form]?.label ?? FORMS[unit] ?? unit;
+const formLabel = ({ dosage_form: form, unit }) => DOSAGE_FORMS[form]?.label ?? FORMS[unit] ?? unit;
 
-/** "Gastro-resistant capsule, Losec": tells apart products with one name and strength (MED-19). */
-export function productDetails(medicine) {
-  const form = DOSAGE_FORMS[medicine.dosage_form];
-  const isUsualUnit = !form || form.units[0] === medicine.unit;
-  return [formLabel(medicine) + (isUsualUnit ? '' : ` (${medicine.unit})`), medicine.product_name].filter(Boolean).join(', ');
+/** "Atorvastatin 20 mg tablets": the name on the pack. Old medicines may not have one. */
+export const titleOf = ({ name, strength, product_name: product }) => product || `${name} ${strength}`.trim();
+
+/** False for something that is counted in another way than its form says, such as sachets of a cream. */
+export const hasUsualUnit = ({ dosage_form: form, unit }) => !DOSAGE_FORMS[form] || DOSAGE_FORMS[form].units[0] === unit;
+
+/** Without letter case and spaces, as in the API. */
+const plain = (text) => text.toLowerCase().replace(/\s+/g, '');
+
+/** "Atorvastatin 20 mg tablets", or "Gastro-resistant capsule, Losec". The name on the pack often says the form already. */
+function describe(medicine) {
+  const { product_name: product } = medicine;
+  const form = formLabel(medicine);
+  const unit = hasUsualUnit(medicine) ? '' : ` (${medicine.unit})`;
+  return product && plain(product).includes(plain(form)) ? product + unit : [form + unit, product].filter(Boolean).join(', ');
+}
+
+/** Tells apart the products with one name and strength (MED-19). Only the pack size may differ. */
+export function productDetails(medicine, others = []) {
+  const text = describe(medicine);
+  const isRepeated = others.some((other) => other.id !== medicine.id && describe(other) === text);
+  return isRepeated ? `${text}, ${medicine.pack_size ? `pack of ${medicine.pack_size}` : 'no pack size'}` : text;
 }

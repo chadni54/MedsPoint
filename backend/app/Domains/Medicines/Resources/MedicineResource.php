@@ -18,6 +18,7 @@ class MedicineResource extends JsonResource
             'id' => $this->id,
             'product_code' => $this->product_code,
             'rxweb_product_ref' => $this->rxweb_product_ref,
+            'dmd_code' => $this->dmd_code,
             'name' => $this->name,
             'product_name' => $this->product_name,
             'strength' => $this->strength,
@@ -27,6 +28,9 @@ class MedicineResource extends JsonResource
             'is_active' => $this->is_active,
             // Without expired batches. The Inventory module has the details.
             'stock_quantity' => $this->usableStock(),
+            // Null for medicines from before this was saved.
+            'added_by' => $this->whenLoaded('addedBy', fn () => $this->addedBy?->full_name),
+            'created_at' => $this->created_at->toIso8601String(),
         ];
     }
 }

@@ -7,6 +7,7 @@ use App\Domains\Orders\Enums\OrderTab;
 use App\Domains\Orders\Models\Order;
 use App\Domains\Orders\Models\OrderItem;
 use App\Domains\Orders\Support\OrderFilters;
+use App\Domains\Patients\Enums\PatientStatus;
 use App\Domains\Patients\Enums\PrescriptionType;
 use App\Domains\Patients\Support\PatientNameSearch;
 use App\Shared\Support\LikeSearch;
@@ -16,6 +17,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Str;
 
@@ -121,26 +123,45 @@ class OrderRepository
     }
 
     /**
-     * @param  ?list<string>  $medicineIds
-     * @return array<string, array<string, int>> Medicine ID => unit => quantity.
+     * Only the newest supply that was dispensed counts, for each person and treatment. An order
+     * that still waits ends later, but its boxes are still on the shelf. A failed delivery
+     * counts, because its boxes have left.
+     *
+     * @param  ?list<string>  $medicineIds  Null for all.
+     * @param  string  $from  "YYYY-MM-DD"
+     * @param  string  $to  This day included.
+     * @return list<array{patient_id: string, patient_number: int, medicine_id: string, quantity: int, unit: string, ends_on: string}>
      */
-    public function waitingQuantities(?array $medicineIds): array
+    public function dueSupplies(?array $medicineIds, string $from, string $to): array
     {
-        $rows = OrderItem::query()
-            ->toBase()
+        // A linked record stands for its main one. rank() keeps two strengths or forms of one order.
+        $supplies = DB::table('order_items')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->whereNull('orders.dispensed_at')
-            ->when($medicineIds !== null, fn ($query) => $query->whereIn('order_items.medicine_id', $medicineIds))
-            ->groupBy('order_items.medicine_id', 'order_items.quantity_unit')
-            ->selectRaw('order_items.medicine_id, order_items.quantity_unit, sum(order_items.quantity) as total')
-            ->get();
-        $waiting = [];
+            ->join('patients as own', 'own.id', '=', 'orders.patient_id')
+            ->leftJoin('patients as main', 'main.id', '=', 'own.linked_to_patient_id')
+            ->whereNotNull('orders.dispensed_at')
+            ->select(['order_items.medicine_id', 'order_items.quantity', 'order_items.quantity_unit as unit', 'order_items.ends_on', 'orders.prescription_type'])
+            ->selectRaw('coalesce(main.id, own.id) as patient_id')
+            ->selectRaw('coalesce(main.code_number, own.code_number) as patient_number')
+            ->selectRaw('coalesce(main.status, own.status) as patient_status')
+            ->selectRaw('rank() over (partition by coalesce(main.id, own.id), order_items.medicine_key order by orders.dispensed_at desc, orders.order_number desc) as place');
 
-        foreach ($rows as $row) {
-            $waiting[$row->medicine_id][$row->quantity_unit] = (int) $row->total;
-        }
-
-        return $waiting;
+        return DB::query()->fromSub($supplies, 'supplies')
+            ->where('place', 1)
+            ->whereIn('prescription_type', [PrescriptionType::Repeat->value, PrescriptionType::Erd->value])
+            ->where('patient_status', PatientStatus::Active->value)
+            ->whereBetween('ends_on', [$from, $to])
+            ->when($medicineIds !== null, fn ($query) => $query->whereIn('medicine_id', $medicineIds))
+            ->get()
+            ->map(fn (object $row) => [
+                'patient_id' => $row->patient_id,
+                'patient_number' => (int) $row->patient_number,
+                'medicine_id' => $row->medicine_id,
+                'quantity' => (int) $row->quantity,
+                'unit' => $row->unit,
+                'ends_on' => $row->ends_on,
+            ])
+            ->all();
     }
 
     public function existsForGpRequest(string $gpRequestId, ?string $exceptId = null): bool

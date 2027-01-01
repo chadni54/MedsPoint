@@ -4,6 +4,7 @@ export const MEDICINE_UNITS = ['tablets', 'capsules', 'sachets', 'inhalers', 'pa
 
 export const medicineService = {
   all: () => api.get('/medicines'),
+  get: async (id) => (await api.get(`/medicines/${id}`)).data.data.medicine,
   add: (payload) => api.post('/medicines', payload),
   update: (id, payload) => api.patch(`/medicines/${id}`, payload),
 };

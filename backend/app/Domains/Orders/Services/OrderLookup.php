@@ -23,14 +23,16 @@ class OrderLookup
     }
 
     /**
-     * What orders that are not dispensed yet still need.
+     * The supplies of repeat patients that end in a period, so that they need the medicine again.
      *
      * @param  ?list<string>  $medicineIds  Null for all.
-     * @return array<string, array<string, int>> Medicine ID => unit => quantity.
+     * @param  string  $from  "YYYY-MM-DD"
+     * @param  string  $to  This day included.
+     * @return list<array{patient_id: string, patient_number: int, medicine_id: string, quantity: int, unit: string, ends_on: string}>
      */
-    public function waitingQuantities(?array $medicineIds): array
+    public function dueSupplies(?array $medicineIds, string $from, string $to): array
     {
-        return $this->orders->waitingQuantities($medicineIds);
+        return $this->orders->dueSupplies($medicineIds, $from, $to);
     }
 
     public function existsForGpRequest(string $gpRequestId): bool

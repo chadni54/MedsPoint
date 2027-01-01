@@ -17,9 +17,14 @@ class MedicineController
         return ApiResponse::success(['medicines' => MedicineResource::collection($this->medicines->all())]);
     }
 
+    public function show(string $medicine): JsonResponse
+    {
+        return ApiResponse::success(['medicine' => new MedicineResource($this->medicines->details($medicine))]);
+    }
+
     public function store(SaveMedicineRequest $request): JsonResponse
     {
-        $medicine = $this->medicines->add($request->validated());
+        $medicine = $this->medicines->add($request->validated(), $request->user());
 
         return ApiResponse::success(['medicine' => new MedicineResource($medicine)], 'Medicine added', 201);
     }

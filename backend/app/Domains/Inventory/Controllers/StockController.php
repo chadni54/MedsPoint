@@ -11,6 +11,7 @@ use App\Domains\Inventory\Services\InventoryService;
 use App\Domains\Inventory\Services\StockService;
 use App\Domains\Medicines\Models\Medicine;
 use App\Shared\Responses\ApiResponse;
+use Closure;
 use Illuminate\Http\JsonResponse;
 
 class StockController
@@ -22,29 +23,35 @@ class StockController
 
     public function receive(ReceiveStockRequest $request, string $medicine): JsonResponse
     {
-        return $this->saved($this->stock->receive($medicine, $request->fields(), $request->user()), 'Stock added to');
+        return $this->saved($medicine, fn () => $this->stock->receive($medicine, $request->fields(), $request->user()));
     }
 
     public function remove(RemoveStockRequest $request, string $medicine): JsonResponse
     {
-        return $this->saved($this->stock->remove($medicine, $request->fields(), $request->user()), 'Stock taken out of');
+        return $this->saved($medicine, fn () => $this->stock->remove($medicine, $request->fields(), $request->user()));
     }
 
     public function adjust(AdjustStockRequest $request, string $medicine): JsonResponse
     {
-        return $this->saved($this->stock->adjust($medicine, $request->fields(), $request->user()), 'Stock corrected for');
+        return $this->saved($medicine, fn () => $this->stock->adjust($medicine, $request->fields(), $request->user()));
     }
 
     public function correctBatch(CorrectBatchRequest $request, string $medicine, string $batch): JsonResponse
     {
-        return $this->saved($this->stock->correctBatch($medicine, $batch, $request->fields(), $request->user()), 'Batch saved for');
+        return $this->saved($medicine, fn () => $this->stock->correctBatch($medicine, $batch, $request->fields(), $request->user()), 'Batch saved');
     }
 
-    private function saved(Medicine $medicine, string $message): JsonResponse
+    /** @param Closure(): Medicine $save */
+    private function saved(string $medicineId, Closure $save, string $message = 'Stock updated'): JsonResponse
     {
-        return ApiResponse::success(
-            ['medicine' => new StockOverviewResource($this->inventory->details($medicine->id))],
-            "{$message} {$medicine->fullLabel()}",
-        );
+        $wasLow = $this->inventory->details($medicineId)->isLow();
+        $save();
+        $overview = $this->inventory->details($medicineId);
+
+        return ApiResponse::success([
+            'medicine' => new StockOverviewResource($overview),
+            // INV-54
+            'is_no_longer_low' => $wasLow && ! $overview->isLow(),
+        ], $message);
     }
 }

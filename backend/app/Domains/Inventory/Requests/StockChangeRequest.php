@@ -4,6 +4,8 @@ namespace App\Domains\Inventory\Requests;
 
 use App\Domains\GpRequests\Rules\NoNhsNumber;
 use App\Domains\Inventory\Enums\MovementReason;
+use App\Shared\Support\UkDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -28,6 +30,14 @@ abstract class StockChangeRequest extends FormRequest
     protected function quantityRules(int $min): array
     {
         return ['bail', 'required', 'integer', "min:{$min}", 'max:'.config('inventory.max_stock')];
+    }
+
+    /** @return list<mixed> The UK day on which it happened, for what is typed in later. */
+    protected function dateRules(): array
+    {
+        $first = CarbonImmutable::parse(UkDate::today())->subDays(config('inventory.change_days_back'))->toDateString();
+
+        return ['bail', 'required', 'string', 'date_format:Y-m-d', 'before_or_equal:'.UkDate::today(), "after_or_equal:{$first}"];
     }
 
     /** @return list<mixed> */
@@ -55,7 +65,10 @@ abstract class StockChangeRequest extends FormRequest
     {
         return [
             'quantity.max' => 'This number is too high.',
-            'quantity.*' => 'Enter a whole number, 1 or more.',
+            'quantity.*' => 'Enter 1 or more.',
+            'happened_on.before_or_equal' => 'Select today or an earlier date.',
+            'happened_on.after_or_equal' => 'Select a date in the last '.config('inventory.change_days_back').' days.',
+            'happened_on.*' => 'Enter a valid date.',
             'batch_id.*' => 'Select a batch.',
             'batch_number.max' => 'Use 50 characters or fewer.',
             'batch_number.*' => 'Enter the batch number on the pack.',

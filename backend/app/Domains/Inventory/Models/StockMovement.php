@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
-/** One change of the stock. A mistake is corrected with a new movement. */
+/** One change of the stock. A mistake is corrected with a new movement. "happened_on" stays "YYYY-MM-DD" text. */
 class StockMovement extends Model
 {
     public const UPDATED_AT = null;

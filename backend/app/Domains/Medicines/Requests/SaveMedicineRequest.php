@@ -25,15 +25,13 @@ class SaveMedicineRequest extends FormRequest
             }
         }
 
-        foreach (['product_name', 'strength'] as $field) {
-            if ($this->has($field) && $this->input($field) === null) {
-                $this->merge([$field => '']);
-            }
-        }
-
         if (is_string($this->input('rxweb_product_ref'))) {
             // The unique index allows many nulls, but only one empty text.
             $this->merge(['rxweb_product_ref' => Str::upper($this->input('rxweb_product_ref')) ?: null]);
+        }
+
+        if (is_string($this->input('dmd_code'))) {
+            $this->merge(['dmd_code' => preg_replace('/\s+/u', '', $this->input('dmd_code')) ?: null]);
         }
     }
 
@@ -46,13 +44,16 @@ class SaveMedicineRequest extends FormRequest
 
         return [
             'name' => ['bail', ...$presence, 'string', 'max:150'],
-            'product_name' => ['bail', 'sometimes', 'string', 'max:150'],
+            // The name on the pack.
+            'product_name' => ['bail', ...$presence, 'string', 'max:150'],
             'rxweb_product_ref' => ['bail', 'sometimes', 'nullable', 'string', 'max:50'],
-            'strength' => ['bail', 'sometimes', 'string', 'max:50'],
+            // Text in the answer too: JavaScript cannot hold 18 digits.
+            'dmd_code' => ['bail', 'sometimes', 'nullable', 'string', 'regex:/^[0-9]{6,18}$/D'],
+            'strength' => ['bail', ...$presence, 'string', 'max:50'],
             'dosage_form' => ['bail', ...$presence, 'string', Rule::enum(DosageForm::class)],
             'unit' => ['bail', ...$presence, 'string', Rule::enum(MedicineUnit::class)],
-            // How many of the unit are in one pack. Null when it is not known.
-            'pack_size' => ['bail', 'sometimes', 'nullable', 'integer', 'min:1', 'max:10000'],
+            // How many of the unit are in one pack. Inventory counts boxes with it.
+            'pack_size' => ['bail', ...$presence, 'integer', 'min:1', 'max:10000'],
             'is_active' => ['sometimes', 'required', 'boolean'],
         ];
     }
@@ -67,9 +68,12 @@ class SaveMedicineRequest extends FormRequest
             'name.*' => 'Enter the medicine name.',
             'product_name.max' => 'Use 150 characters or fewer.',
             'rxweb_product_ref.max' => 'Use 50 characters or fewer.',
+            'product_name.*' => 'Enter the product name.',
+            'dmd_code.*' => 'Enter the dm+d code with digits only, 6 to 18 of them.',
             'strength.max' => 'Use 50 characters or fewer.',
+            'strength.*' => 'Enter the strength.',
             'dosage_form.*' => 'Select the dosage form.',
-            'pack_size.*' => 'Enter a whole number from 1 to 10000, or leave it empty.',
+            'pack_size.*' => 'Enter a whole number from 1 to 10000.',
             'unit.*' => 'Select the unit.',
         ];
     }

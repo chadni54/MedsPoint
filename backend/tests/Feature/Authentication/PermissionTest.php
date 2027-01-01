@@ -28,7 +28,7 @@ class PermissionTest extends TestCase
             'patients.change_status', 'patients.edit', 'patients.link', 'patients.view', 'riders.manage', 'riders.reset_pin',
             'reminders.edit', 'reminders.view', 'deliveries.assign', 'deliveries.edit', 'deliveries.view', 'packages.view',
         ];
-        $pharmacy = [...$dispatcher, 'inventory.adjust', 'inventory.edit', 'orders.dispense', 'patients.export', 'patients.view_nhs_number', 'reminders.settings'];
+        $pharmacy = [...$dispatcher, 'inventory.adjust', 'inventory.edit', 'medicines.manage', 'medicines.view', 'orders.dispense', 'patients.export', 'patients.view_nhs_number', 'reminders.settings'];
         $administrator = [...$pharmacy, 'activity_logs.view', 'patients.import', 'permissions.manage', 'settings.manage', 'users.manage'];
 
         $this->assertEqualsCanonicalizing($dispatcher, User::factory()->dispatcher()->create()->permissionCodes());

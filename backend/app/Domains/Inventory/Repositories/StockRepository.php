@@ -6,8 +6,6 @@ use App\Domains\Inventory\Enums\MovementKind;
 use App\Domains\Inventory\Models\StockBatch;
 use App\Domains\Inventory\Models\StockMovement;
 use App\Domains\Medicines\Models\Medicine;
-use App\Shared\Support\UkDate;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -74,23 +72,23 @@ class StockRepository
     }
 
     /**
-     * Newest first.
+     * The last one that was typed in comes first, so that the stock after each change follows on.
      *
      * @return LengthAwarePaginator<int, StockMovement>
      */
     public function movements(
         string $medicineId,
         ?MovementKind $kind,
-        ?CarbonImmutable $from,
-        ?CarbonImmutable $before,
+        ?string $from,
+        ?string $to,
         int $page,
         int $perPage,
     ): LengthAwarePaginator {
         return StockMovement::query()
             ->where('medicine_id', $medicineId)
             ->when($kind, fn (Builder $query) => $query->where('kind', $kind))
-            ->when($from, fn (Builder $query) => $query->where('created_at', '>=', $from->utc()))
-            ->when($before, fn (Builder $query) => $query->where('created_at', '<', $before->utc()))
+            ->when($from, fn (Builder $query) => $query->where('happened_on', '>=', $from))
+            ->when($to, fn (Builder $query) => $query->where('happened_on', '<=', $to))
             ->orderByDesc('id')
             // Not the patient: who gets a medicine is health data, and nobody needs it here.
             ->with(['batch', 'doneBy', 'orderItem.order'])
@@ -99,56 +97,20 @@ class StockRepository
 
     /**
      * @param  ?list<string>  $medicineIds  Null for all.
-     * @return array<string, int> Medicine ID => dispensed quantity. Others are left out.
+     * @return array<string, array{on: string, by: ?string}> By medicine ID. "by" is null for Medspoint itself.
      */
-    public function dispensedBetween(?array $medicineIds, CarbonImmutable $from, CarbonImmutable $before): array
+    public function lastChanges(?array $medicineIds): array
     {
-        return StockMovement::query()
-            ->toBase()
-            ->where('kind', MovementKind::Dispensed->value)
-            ->when($medicineIds !== null, fn ($query) => $query->whereIn('medicine_id', $medicineIds))
-            ->where('created_at', '>=', $from->utc())
-            ->where('created_at', '<', $before->utc())
-            ->groupBy('medicine_id')
-            ->selectRaw('medicine_id, -sum(quantity_change) as used')
-            ->pluck('used', 'medicine_id')
-            ->map(fn ($used) => (int) $used)
-            ->all();
-    }
-
-    /**
-     * @param  ?list<string>  $medicineIds  Null for all.
-     * @return array<string, string> Medicine ID => the UK day of its first movement.
-     */
-    public function firstDays(?array $medicineIds): array
-    {
-        return StockMovement::query()
+        $last = StockMovement::query()
             ->toBase()
             ->when($medicineIds !== null, fn ($query) => $query->whereIn('medicine_id', $medicineIds))
             ->groupBy('medicine_id')
-            ->selectRaw('medicine_id, min(created_at) as first_at')
-            ->pluck('first_at', 'medicine_id')
-            ->map(fn (string $time) => UkDate::of(CarbonImmutable::parse($time, 'UTC')))
+            ->selectRaw('max(id)');
+
+        return StockMovement::query()->whereIn('id', $last)->with('doneBy')->get()
+            ->mapWithKeys(fn (StockMovement $movement) => [
+                $movement->medicine_id => ['on' => $movement->happened_on, 'by' => $movement->doneBy?->full_name],
+            ])
             ->all();
-    }
-
-    /** @return array<string, int> UK day => dispensed quantity. Days without usage are left out. */
-    public function dispensedByDay(string $medicineId, CarbonImmutable $from): array
-    {
-        $days = [];
-
-        // Grouped here, because MySQL and SQLite turn UTC into UK days differently.
-        $rows = StockMovement::query()
-            ->where('medicine_id', $medicineId)
-            ->where('kind', MovementKind::Dispensed)
-            ->where('created_at', '>=', $from->utc())
-            ->get(['quantity_change', 'created_at']);
-
-        foreach ($rows as $row) {
-            $day = UkDate::of($row->created_at);
-            $days[$day] = ($days[$day] ?? 0) - $row->quantity_change;
-        }
-
-        return $days;
     }
 }

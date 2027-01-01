@@ -5,11 +5,13 @@ namespace App\Domains\Medicines\Models;
 use App\Domains\Inventory\Models\StockBatch;
 use App\Domains\Medicines\Enums\DosageForm;
 use App\Domains\Medicines\Enums\MedicineUnit;
+use App\Models\User;
 use Database\Factories\MedicineFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -20,6 +22,9 @@ class Medicine extends Model
     /** @use HasFactory<MedicineFactory> */
     use HasFactory, HasUuids;
 
+    /** What medicines from before these fields may not have. Each one tells two products apart. */
+    public const DETAILS = ['product_name', 'dosage_form', 'pack_size'];
+
     protected $guarded = ['*'];
 
     protected static function booted(): void
@@ -29,12 +34,17 @@ class Medicine extends Model
         });
     }
 
-    /** MED-09: two medicines with the same key are the same one. */
-    public function uniqueKey(bool $withForm = true): string
+    /**
+     * MED-09: two medicines with the same key are the same one.
+     *
+     * @param  list<string>  $without  Of DETAILS, as if they were not filled in.
+     */
+    public function uniqueKey(array $without = []): string
     {
+        $details = ['product_name' => $this->product_name, 'dosage_form' => $this->dosage_form?->value, 'pack_size' => $this->pack_size];
         $parts = [
-            $this->name, $this->strength, $this->unit->value, $this->product_name,
-            $withForm ? $this->dosage_form?->value : null,
+            $this->name, $this->strength, $this->unit->value,
+            ...array_values([...$details, ...array_fill_keys($without, null)]),
         ];
 
         // A "|" in a name must not look like the next part.
@@ -42,9 +52,9 @@ class Medicine extends Model
     }
 
     /** Without letter case and spaces, so "20mg" is "20 mg". */
-    public static function plain(?string $text): string
+    public static function plain(string|int|null $text): string
     {
-        return str_replace('|', '/', preg_replace('/\s+/u', '', Str::lower($text ?? '')));
+        return str_replace('|', '/', preg_replace('/\s+/u', '', Str::lower((string) $text)));
     }
 
     protected function casts(): array
@@ -57,6 +67,12 @@ class Medicine extends Model
             'minimum_stock' => 'integer',
             'reorder_level' => 'integer',
         ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /** @return HasMany<StockBatch, $this> The ones with stock. Without an expiry date first, then the earliest. */
@@ -99,7 +115,19 @@ class Medicine extends Model
         return trim("{$this->name} {$this->strength}");
     }
 
-    /** "Omeprazole 20 mg (Losec, gastro-resistant capsule)", where two products must not be mixed up. */
+    /**
+     * How many of the unit are in one box. Null when nobody entered the pack size. Something that
+     * is counted in packs has one in each box, whatever the pack holds.
+     */
+    public function boxSize(): ?int
+    {
+        return $this->unit === MedicineUnit::Packs ? 1 : $this->pack_size;
+    }
+
+    /**
+     * Where two products must not be mixed up: "Atorvastatin 20 mg tablets", or with a brand
+     * "Omeprazole 20 mg (Losec 20 mg capsules)".
+     */
     public function fullLabel(): string
     {
         return self::describe($this->name, $this->strength, $this->product_name, $this->dosage_form);
@@ -107,9 +135,16 @@ class Medicine extends Model
 
     public static function describe(string $name, string $strength, ?string $productName, ?DosageForm $form): string
     {
-        $details = implode(', ', array_filter([$productName, $form?->label()]));
+        $label = trim("{$name} {$strength}");
+        $product = self::plain($productName);
+        // The name on the pack often says all of it. Then nothing is written twice.
+        $isFullName = $product !== '' && str_starts_with($product, self::plain($label));
+        $details = implode(', ', array_filter([
+            $isFullName ? null : $productName,
+            $form !== null && str_contains($product, self::plain($form->label())) ? null : $form?->label(),
+        ]));
 
-        return trim("{$name} {$strength}").($details === '' ? '' : " ({$details})");
+        return ($isFullName ? $productName : $label).($details === '' ? '' : " ({$details})");
     }
 
     /**

@@ -1,51 +1,49 @@
 import { formatDate } from '@/utils/format';
 
-export const TABS = { '': 'All', attention: 'Needs attention', expiring_soon: 'Expiring soon', expired: 'Expired' };
-export const TAB_COUNTS = { '': 'all', attention: 'attention', expiring_soon: 'expiring_soon', expired: 'expired' };
-export const STATES = {
-  out_of_stock: 'Out of stock',
-  below_minimum: 'Below minimum',
-  reorder: 'Time to reorder',
-  runs_out_soon: 'Runs out soon',
-  levels_not_set: 'Levels not set',
-  in_stock: 'In stock',
-};
+export const TABS = { '': 'Stock levels', low: 'Low stock', forecast: 'Forecast', orders: 'Order list' };
+/** The days of the Forecast tab. The API has the same list. */
+export const FORECAST_DAYS = [7, 15, 30];
+
+export const STATUSES = { low: 'Low stock', in_stock: 'In stock', no_stock: 'No stock', no_pack_size: 'No pack size' };
+export const STATUS_FILTERS = { ...STATUSES, expired: 'Expired stock', expiring_soon: 'Expiring soon' };
+
 export const KINDS = {
   opening: 'Opening stock',
   stock_in: 'Stock in',
-  dispensed: 'Dispensed',
   stock_out: 'Stock out',
-  adjustment: 'Adjustment',
+  dispensed: 'Used for orders',
+  adjustment: 'Correction',
   batch_corrected: 'Batch corrected',
 };
 export const OUT_REASONS = { expired: 'Expired', damaged: 'Damaged', returned_to_supplier: 'Returned to supplier', other: 'Other' };
-export const ADJUST_REASONS = { count: 'Stock count', entry_mistake: 'Entry mistake', other: 'Other' };
-export const REASONS = { ...OUT_REASONS, ...ADJUST_REASONS };
+export const CORRECTION_REASONS = { count: 'Stock count', entry_mistake: 'Entry mistake', other: 'Other' };
+export const REASONS = { ...OUT_REASONS, ...CORRECTION_REASONS };
 
 export const batchName = (batch) => batch.batch_number || 'No batch number';
 export const expiry = (batch) => (batch.expires_on ? formatDate(batch.expires_on) : 'No expiry date');
-export const signed = (number) => (number > 0 ? `+${number}` : `${number}`.replace('-', '−'));
-export const days = (count) => (count === 1 ? '1 day' : `${count} days`);
 
-/** "about 11/01/2027, 10 days" */
-export function runsOut({ forecast }) {
-  if (forecast.days_left === null) return '—';
-  return forecast.runs_out_on ? `about ${formatDate(forecast.runs_out_on)}, ${days(forecast.days_left)}` : 'in more than 10 years';
+/** "1 box", "195 boxes" */
+export const boxes = (count) => `${count} ${count === 1 ? 'box' : 'boxes'}`;
+export const toOrder = (demand) => (demand.to_order === 0 ? 'None' : boxes(demand.to_order));
+
+/** Stock is kept in tablets: "119 boxes + 26 tablets". Without a pack size there are no boxes. */
+export function inBoxes(quantity, { box_size: size, unit }) {
+  if (!size) return `${quantity} ${unit}`;
+  const loose = quantity % size;
+  return boxes(Math.floor(quantity / size)) + (loose ? ` + ${loose} ${unit}` : '');
 }
 
-/** "220 tablets (8 packs)". A part of a pack cannot be ordered. */
-export function suggestion({ forecast, unit, pack_size: packSize }) {
-  const quantity = forecast.suggested_quantity;
-  if (quantity === null) return '—';
-  if (quantity === 0) return 'Nothing now';
-  if (!packSize || packSize === 1) return `${quantity} ${unit}`;
-
-  const packs = Math.ceil(quantity / packSize);
-  return `${quantity} ${unit} (${packs} ${packs === 1 ? 'pack' : 'packs'} of ${packSize})`;
+/** "+ 100 boxes", or "− 30 tablets" when it is not a number of whole boxes. */
+export function changeText(change, medicine) {
+  const size = Math.abs(change);
+  const text = medicine.box_size && size % medicine.box_size ? `${size} ${medicine.unit}` : inBoxes(size, medicine);
+  return `${change < 0 ? '−' : '+'} ${text}`;
 }
 
-export function whyNoForecast({ forecast, state }) {
-  if (forecast.missing_reason === 'not_enough_history') return 'Not enough history for a forecast yet.';
-  if (forecast.missing_reason === 'no_usage') return state === 'out_of_stock' ? 'Not used lately.' : `Not used in the last ${days(forecast.history_days)}.`;
-  return '';
-}
+const packOf = ({ pack_size: size }) => (size ? `pack of ${size}` : 'no pack size');
+
+/** "MD-3001 · Atorvastatin 20 mg tablets · tablets · pack of 28" */
+export const detailsOf = (medicine) => [medicine.product_code, medicine.product_name, medicine.unit, packOf(medicine)].filter(Boolean).join(' · ');
+
+/** In a list, only for products that share their name and strength. */
+export const productOf = (medicine) => (medicine.is_shared ? [medicine.product_name || medicine.unit, packOf(medicine)].join(', ') : '');

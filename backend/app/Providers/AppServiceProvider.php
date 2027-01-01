@@ -50,7 +50,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('choose-medicines', fn (User $user) => $this->answer(
             $user->hasPermission('gp_requests.view')
                 || $user->hasPermission('orders.edit')
-                || $user->hasPermission('settings.manage'),
+                || $user->hasPermission('medicines.view'),
         ));
     }
 
