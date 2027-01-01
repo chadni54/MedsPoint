@@ -19,8 +19,10 @@ class MedicineResource extends JsonResource
             'name' => $this->name,
             'strength' => $this->strength,
             'unit' => $this->unit->value,
+            'pack_size' => $this->pack_size,
             'is_active' => $this->is_active,
-            'stock_quantity' => $this->stock_quantity,
+            // Without expired batches. The Inventory module has the details.
+            'stock_quantity' => $this->usableStock(),
         ];
     }
 }

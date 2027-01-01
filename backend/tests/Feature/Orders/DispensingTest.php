@@ -2,7 +2,8 @@
 
 namespace Tests\Feature\Orders;
 
-use App\Domains\Medicines\Models\Medicine;
+use App\Domains\Inventory\Models\StockBatch;
+use Illuminate\Support\Str;
 
 class DispensingTest extends OrdersTestCase
 {
@@ -24,7 +25,9 @@ class DispensingTest extends OrdersTestCase
             ->assertJsonPath('errors.shortages', $shortage);
 
         [, $administrator] = $this->signIn('administrator');
-        $administrator->put("/api/v1/medicines/{$lansoprazole->id}/stock", ['stock_quantity' => 28, 'seen_quantity' => 10])->assertOk();
+        $administrator->post("/api/v1/inventory/{$lansoprazole->id}/stock-in", [
+            'quantity' => 18, 'batch_number' => 'NEW1', 'expires_on' => '2027-12-31', 'request_id' => (string) Str::uuid(),
+        ])->assertOk();
 
         $this->search()->assertJsonPath('data.orders.0.is_short', false);
         // Said when an order is saved, because the next step depends on it.
@@ -33,7 +36,7 @@ class DispensingTest extends OrdersTestCase
         $this->act($order, 'start-dispensing')->assertOk()
             ->assertJsonPath('data.order.status', 'dispensing')->assertJsonPath('data.order.is_short', false);
         // The stock is taken at Finish, not here.
-        $this->assertSame(28, $lansoprazole->refresh()->stock_quantity);
+        $this->assertSame(28, $lansoprazole->refresh()->usableStock());
     }
 
     /** OR-35 to OR-39, OR-41, OR-42, OR-49 */
@@ -60,7 +63,7 @@ class DispensingTest extends OrdersTestCase
             ->assertJsonPath('message', '1 medicine is not checked. Check Ramipril 5 mg before you finish dispensing.')
             ->assertJsonPath('errors.medicines', ['Ramipril 5 mg']);
         $this->act($order, 'pack')->assertConflict()->assertJsonPath('code', 'NOT_DISPENSED');
-        $this->assertSame(420, $this->amlodipine->refresh()->stock_quantity);
+        $this->assertSame(420, $this->amlodipine->refresh()->usableStock());
 
         $this->tick($order, $second, browser: $browser)->assertOk();
         $this->tick($order, $first, browser: $browser)->assertOk();
@@ -71,12 +74,12 @@ class DispensingTest extends OrdersTestCase
             ->assertOk()
             ->assertJsonPath('message', 'Dispensing finished for ORD-1001')
             ->assertJsonPath('data.order.status', 'dispensing');
-        $this->assertSame([390, 230], [$this->amlodipine->refresh()->stock_quantity, $this->ramipril->refresh()->stock_quantity]);
+        $this->assertSame([390, 230], [$this->amlodipine->refresh()->usableStock(), $this->ramipril->refresh()->usableStock()]);
 
         // OR-53: once, whoever presses it again.
         $this->act($order, 'finish-dispensing')->assertConflict()->assertJsonPath('code', 'WRONG_STATUS');
         $this->tick($order, $first, false)->assertConflict();
-        $this->assertSame(390, $this->amlodipine->refresh()->stock_quantity);
+        $this->assertSame(390, $this->amlodipine->refresh()->usableStock());
 
         $this->act($order, 'pack')->assertOk()->assertJsonPath('data.order.status', 'packed');
         $this->act($order, 'pack')->assertConflict();
@@ -116,12 +119,12 @@ class DispensingTest extends OrdersTestCase
         $this->act($second, 'finish-dispensing')->assertConflict()->assertJsonPath('message', 'Metformin 500 mg: 30 needed, 10 in stock');
 
         // All or nothing: the other medicine of the second order is still there.
-        $this->assertSame([390, 10], [$this->amlodipine->refresh()->stock_quantity, $medicine->refresh()->stock_quantity]);
+        $this->assertSame([390, 10], [$this->amlodipine->refresh()->usableStock(), $medicine->refresh()->usableStock()]);
         $this->assertNull($second->refresh()->dispensed_at);
         $this->browser->get(self::URL."/{$second->id}")->assertJsonPath('data.order.shortages.0.in_stock', 10);
 
-        Medicine::query()->whereKey($medicine->id)->update(['stock_quantity' => 30]);
+        StockBatch::query()->where('medicine_id', $medicine->id)->update(['quantity' => 30]);
         $this->act($second, 'finish-dispensing')->assertOk();
-        $this->assertSame(0, $medicine->refresh()->stock_quantity);
+        $this->assertSame(0, $medicine->refresh()->usableStock());
     }
 }

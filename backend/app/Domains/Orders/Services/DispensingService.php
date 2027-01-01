@@ -2,7 +2,7 @@
 
 namespace App\Domains\Orders\Services;
 
-use App\Domains\Medicines\Services\StockService;
+use App\Domains\Inventory\Services\StockService;
 use App\Domains\Orders\Enums\OrderEventType;
 use App\Domains\Orders\Enums\OrderStatus;
 use App\Domains\Orders\Models\Order;
@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Shared\Exceptions\ApiException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Every step locks the order first, so a second click or a second person is refused. */
 class DispensingService
@@ -34,7 +35,7 @@ class DispensingService
                 throw $this->access->wrongStatus($order);
             }
 
-            $shortages = $order->load('items.medicine')->shortages();
+            $shortages = $order->load('items.medicine.batches')->shortages();
 
             if ($shortages !== []) {
                 throw $this->access->notEnoughStock($shortages);
@@ -72,12 +73,21 @@ class DispensingService
         });
     }
 
-    /** OR-38 to OR-40: all or nothing. */
-    public function finish(string $id, User $user): Order
+    /**
+     * OR-38 to OR-40: all or nothing.
+     *
+     * @param  array<string, list<array{batch_id: string, quantity: int}>>  $picks  Order item ID =>
+     *                                                                              the batches that were used. Without them, those that expire first.
+     */
+    public function finish(string $id, array $picks, User $user): Order
     {
-        return DB::transaction(function () use ($id, $user): Order {
+        return DB::transaction(function () use ($id, $picks, $user): Order {
             $order = $this->lockWhileDispensing($id);
             $this->refuseUnchecked($order);
+
+            if (array_diff(array_keys($picks), $order->items->modelKeys()) !== []) {
+                throw ValidationException::withMessages(['batches' => 'Choose batches only for medicines of this order.']);
+            }
 
             // From here nobody else can take this stock.
             $stock = $this->stock->lock($order->items->pluck('medicine_id')->all());
@@ -88,7 +98,7 @@ class DispensingService
             }
 
             foreach ($order->items as $item) {
-                $left = $this->stock->take($stock[$item->medicine_id], $item->quantity);
+                $left = $this->stock->dispense($stock[$item->medicine_id], $item->id, $item->quantity, $picks[$item->id] ?? null, $user);
                 $this->orders->updateItem($item, ['stock_left' => $left]);
             }
 

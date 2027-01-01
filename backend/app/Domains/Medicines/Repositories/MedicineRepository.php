@@ -8,10 +8,10 @@ use Illuminate\Database\Eloquent\Collection;
 /** There is no delete method on purpose: medicines are marked inactive. */
 class MedicineRepository
 {
-    /** @return Collection<int, Medicine> Inactive ones included. */
+    /** @return Collection<int, Medicine> Inactive ones included, with their batches. */
     public function all(): Collection
     {
-        return Medicine::query()->orderBy('name')->orderBy('strength')->orderBy('unit')->get();
+        return Medicine::query()->with('batches')->orderBy('name')->orderBy('strength')->orderBy('unit')->get();
     }
 
     /**
@@ -29,15 +29,12 @@ class MedicineRepository
     }
 
     /**
-     * Call inside a transaction: the rows stay locked until it ends. Always in one order, so
-     * that two orders with the same medicines cannot block each other for good.
-     *
-     * @param  list<string>  $ids
-     * @return Collection<string, Medicine> By ID.
+     * Call inside a transaction: the row stays locked until it ends. To change stock, use the
+     * StockService of the Inventory module.
      */
-    public function lockMany(array $ids): Collection
+    public function lockOrFail(string $id): Medicine
     {
-        return Medicine::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        return Medicine::query()->lockForUpdate()->findOrFail($id);
     }
 
     /** @param array<string, mixed> $attributes */

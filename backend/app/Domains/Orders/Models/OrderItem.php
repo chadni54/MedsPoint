@@ -2,11 +2,13 @@
 
 namespace App\Domains\Orders\Models;
 
+use App\Domains\Inventory\Models\StockMovement;
 use App\Domains\Medicines\Enums\MedicineUnit;
 use App\Domains\Medicines\Models\Medicine;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** One medicine of an order, copied from the medicines list. */
 class OrderItem extends Model
@@ -38,6 +40,12 @@ class OrderItem extends Model
     public function medicine(): BelongsTo
     {
         return $this->belongsTo(Medicine::class);
+    }
+
+    /** @return HasMany<StockMovement, $this> The batches that were given to the patient. */
+    public function movements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class)->orderBy('id');
     }
 
     /** "Metformin 500 mg" */

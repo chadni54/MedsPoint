@@ -11,6 +11,7 @@ export const orderService = {
   approvedGpRequests: (patientId, orderId) => api.get(`/orders/approved-gp-requests/${patientId}`, { params: { order_id: orderId } }),
   startDispensing: (id) => api.post(url(id, 'start-dispensing')),
   check: (id, itemId, isChecked) => api.put(url(id, 'checks'), { item_id: itemId, is_checked: isChecked }),
-  finishDispensing: (id) => api.post(url(id, 'finish-dispensing')),
+  // The batches that were used: { item_id, batch_id, quantity }.
+  finishDispensing: (id, batches) => api.post(url(id, 'finish-dispensing'), { batches }),
   pack: (id) => api.post(url(id, 'pack')),
 };

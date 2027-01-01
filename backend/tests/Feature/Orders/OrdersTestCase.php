@@ -71,7 +71,7 @@ abstract class OrdersTestCase extends TestCase
 
     protected function medicine(string $name, string $strength, int $stock = 100, string $unit = 'tablets'): Medicine
     {
-        return Medicine::factory()->create(compact('name', 'strength', 'unit') + ['stock_quantity' => $stock]);
+        return Medicine::factory()->withStock($stock)->create(compact('name', 'strength', 'unit'));
     }
 
     /**

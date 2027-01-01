@@ -15,6 +15,15 @@
         <option value="" disabled>Select unit</option>
         <option v-for="unit in MEDICINE_UNITS" :key="unit" :value="unit">{{ unit }}</option>
       </FormSelect>
+      <FormInput
+        v-model="form.pack_size"
+        :label="`Pack size${form.unit ? ` (${form.unit})` : ''}`"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="5"
+        hint="How many are in one pack. Staff can then enter new stock in packs."
+        :error="errors.pack_size?.[0]"
+      />
       <label class="flex w-fit cursor-pointer items-start gap-2.5 text-sm">
         <input v-model="form.is_active" type="checkbox" class="mt-0.5 h-4.5 w-4.5 accent-brand-600" />
         <span>Active<span class="block text-slate-600">An inactive one cannot be chosen. Requests that have it keep it.</span></span>
@@ -48,11 +57,13 @@ const form = reactive({
   name: props.medicine?.name ?? '',
   strength: props.medicine?.strength ?? '',
   unit: props.medicine?.unit ?? '',
+  pack_size: String(props.medicine?.pack_size ?? ''),
   is_active: props.medicine?.is_active ?? true,
 });
 
 const { errors, message, loading, submit } = useFormSubmit(async () => {
-  await (props.medicine ? medicineService.update(props.medicine.id, form) : medicineService.add(form));
+  const payload = { ...form, pack_size: form.pack_size.trim() || null };
+  await (props.medicine ? medicineService.update(props.medicine.id, payload) : medicineService.add(payload));
   flash.show('Medicine saved');
   emit('saved');
   dialog.value?.close();

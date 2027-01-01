@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
 /** There is no delete method on purpose: orders are kept. */
 class OrderRepository
 {
-    private const DETAILS = ['items.medicine', 'patient.mainRecord', 'surgery', 'gp', 'gpRequest', 'events.doneBy', 'reminders.times'];
+    private const DETAILS = ['items.medicine.batches', 'items.movements.batch', 'patient.mainRecord', 'surgery', 'gp', 'gpRequest', 'events.doneBy', 'reminders.times'];
 
     /**
      * @param  ?list<string>  $patientIds
@@ -40,7 +40,7 @@ class OrderRepository
                 fn (Builder $any) => $this->search($any, Str::lower(Str::squish($filters->search))),
             ))
             ->orderBy('order_number', $direction)
-            ->with(['items.medicine', 'patient.mainRecord'])
+            ->with(['items.medicine.batches', 'patient.mainRecord'])
             ->paginate($perPage, ['*'], 'page', $page);
     }
 
@@ -77,6 +77,34 @@ class OrderRepository
             ->where('rxweb_order_ref', $reference)
             ->when($exceptId, fn (Builder $query, string $id) => $query->whereKeyNot($id))
             ->first();
+    }
+
+    public function usesMedicine(string $medicineId): bool
+    {
+        return OrderItem::query()->where('medicine_id', $medicineId)->exists();
+    }
+
+    /**
+     * @param  ?list<string>  $medicineIds
+     * @return array<string, array<string, int>> Medicine ID => unit => quantity.
+     */
+    public function waitingQuantities(?array $medicineIds): array
+    {
+        $rows = OrderItem::query()
+            ->toBase()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereNull('orders.dispensed_at')
+            ->when($medicineIds !== null, fn ($query) => $query->whereIn('order_items.medicine_id', $medicineIds))
+            ->groupBy('order_items.medicine_id', 'order_items.quantity_unit')
+            ->selectRaw('order_items.medicine_id, order_items.quantity_unit, sum(order_items.quantity) as total')
+            ->get();
+        $waiting = [];
+
+        foreach ($rows as $row) {
+            $waiting[$row->medicine_id][$row->quantity_unit] = (int) $row->total;
+        }
+
+        return $waiting;
     }
 
     public function existsForGpRequest(string $gpRequestId, ?string $exceptId = null): bool

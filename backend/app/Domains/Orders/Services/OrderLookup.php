@@ -10,12 +10,28 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\LazyCollection;
 
 /**
- * What the GP requests and Reminders modules need to know about orders. It uses no other module,
- * because entering an order needs both of them as well.
+ * What other modules need to know about orders. It uses no other module, because Orders needs
+ * most of them as well.
  */
 class OrderLookup
 {
     public function __construct(private readonly OrderRepository $orders) {}
+
+    public function usesMedicine(string $medicineId): bool
+    {
+        return $this->orders->usesMedicine($medicineId);
+    }
+
+    /**
+     * What orders that are not dispensed yet still need.
+     *
+     * @param  ?list<string>  $medicineIds  Null for all.
+     * @return array<string, array<string, int>> Medicine ID => unit => quantity.
+     */
+    public function waitingQuantities(?array $medicineIds): array
+    {
+        return $this->orders->waitingQuantities($medicineIds);
+    }
 
     public function existsForGpRequest(string $gpRequestId): bool
     {

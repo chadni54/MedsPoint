@@ -6,6 +6,7 @@ use App\Domains\Medicines\Models\Medicine;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Support\Browser;
 use Tests\TestCase;
 
@@ -65,31 +66,29 @@ class MedicineTest extends TestCase
         (new Browser($this))->get('/api/v1/medicines')->assertUnauthorized();
     }
 
-    public function test_changes_the_stock_unless_it_moved_in_the_meantime(): void
+    /** INV-20 */
+    public function test_the_unit_stays_once_the_medicine_is_used(): void
     {
-        $medicine = Medicine::factory()->create();
-        $url = "/api/v1/medicines/{$medicine->id}/stock";
+        $unused = Medicine::factory()->create();
+        $this->browser->patch("/api/v1/medicines/{$unused->id}", ['unit' => 'packs', 'pack_size' => 28])
+            ->assertOk()->assertJsonPath('data.medicine.unit', 'packs')->assertJsonPath('data.medicine.pack_size', 28);
 
-        $this->browser->put($url, ['stock_quantity' => 420, 'seen_quantity' => 0])
-            ->assertOk()
-            ->assertJsonPath('data.medicine.stock_quantity', 420);
-        $this->browser->put($url, ['stock_quantity' => 500, 'seen_quantity' => 0])
-            ->assertConflict()
-            ->assertJsonPath('code', 'STOCK_CHANGED')
-            ->assertJsonPath('errors.stock_quantity', 420);
-
-        foreach ([-1, 1.5, 'x', null, [1], 1_000_001] as $wrong) {
-            $this->browser->put($url, ['stock_quantity' => $wrong, 'seen_quantity' => 420])->assertUnprocessable();
-        }
-        // Only that endpoint changes it.
-        $this->browser->patch("/api/v1/medicines/{$medicine->id}", ['strength' => '9 mg', 'stock_quantity' => 7])->assertOk();
-        $this->browser->put('/api/v1/medicines/019b7400-0000-7000-8000-000000000000/stock', ['stock_quantity' => 1, 'seen_quantity' => 0])->assertNotFound();
-        $this->assertSame(420, $medicine->refresh()->stock_quantity);
+        $url = "/api/v1/inventory/{$unused->id}";
+        $this->browser->post("{$url}/stock-in", [
+            'quantity' => 5, 'batch_number' => 'A1', 'expires_on' => now()->addYear()->toDateString(), 'request_id' => (string) Str::uuid(),
+        ])->assertOk();
+        $this->browser->patch("/api/v1/medicines/{$unused->id}", ['unit' => 'tablets'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrorFor('unit');
+        // The same unit, and other fields, may still be saved.
+        $this->browser->patch("/api/v1/medicines/{$unused->id}", ['unit' => 'packs', 'strength' => '9 mg', 'pack_size' => null])
+            ->assertOk()->assertJsonPath('data.medicine.strength', '9 mg')->assertJsonPath('data.medicine.pack_size', null)
+            ->assertJsonPath('data.medicine.stock_quantity', 5);
     }
 
     public function test_wrong_input_is_refused(): void
     {
-        foreach ([['name' => null], ['name' => ['x']], ['name' => str_repeat('a', 151)], ['strength' => str_repeat('1', 51)], ['strength' => ['x']], ['unit' => 'boxes'], ['is_active' => 'x']] as $wrong) {
+        foreach ([['name' => null], ['name' => ['x']], ['name' => str_repeat('a', 151)], ['strength' => str_repeat('1', 51)], ['strength' => ['x']], ['unit' => 'boxes'], ['is_active' => 'x'], ['pack_size' => 0], ['pack_size' => 'x']] as $wrong) {
             $this->browser->post('/api/v1/medicines', ['name' => 'A', 'strength' => '1 mg', 'unit' => 'tablets', ...$wrong])
                 ->assertUnprocessable()
                 ->assertJsonValidationErrorFor(array_key_first($wrong));

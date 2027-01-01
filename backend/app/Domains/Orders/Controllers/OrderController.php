@@ -6,6 +6,7 @@ use App\Domains\GpRequests\Services\ApprovedRequests;
 use App\Domains\Orders\Models\Order;
 use App\Domains\Orders\Requests\ApprovedGpRequestsRequest;
 use App\Domains\Orders\Requests\CheckMedicineRequest;
+use App\Domains\Orders\Requests\FinishDispensingRequest;
 use App\Domains\Orders\Requests\SaveOrderRequest;
 use App\Domains\Orders\Requests\SearchOrdersRequest;
 use App\Domains\Orders\Resources\ApprovedGpRequestResource;
@@ -79,9 +80,9 @@ class OrderController
         return ApiResponse::success(['item' => ['id' => $item->id, 'is_checked' => $item->checked_at !== null]]);
     }
 
-    public function finishDispensing(Request $request, string $order): JsonResponse
+    public function finishDispensing(FinishDispensingRequest $request, string $order): JsonResponse
     {
-        $saved = $this->dispensing->finish($order, $request->user());
+        $saved = $this->dispensing->finish($order, $request->picks(), $request->user());
 
         return $this->saved($saved, "Dispensing finished for {$saved->order_code}");
     }
@@ -101,7 +102,7 @@ class OrderController
             'status' => $order->status->value,
             'version' => $order->version,
             // The next step depends on it: start dispensing, or wait for stock.
-            'is_short' => $order->load('items.medicine')->shortages() !== [],
+            'is_short' => $order->load('items.medicine.batches')->shortages() !== [],
         ]], $message, $status);
     }
 }

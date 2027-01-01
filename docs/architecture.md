@@ -46,9 +46,17 @@ Every response has the same shape:
 ## Building on the Orders module
 
 - Orders and GP requests use each other. To avoid a circle, GP requests uses only `OrderLookup`, and Orders only `ApprovedRequests`.
-- Change stock only through `StockService`: `lock()`, then check the number, then `take()`, in one transaction. A transaction that locks medicines after an order uses `OrderAccess::TRIES`, because MySQL can stop one of two that wait for each other.
+- A transaction that locks medicines after an order uses `OrderAccess::TRIES`, because MySQL can stop one of two that wait for each other.
 - The Packages and Deliveries modules set `packed` with a barcode, `out_for_delivery`, `delivered` and `failed`. Add a service method for each step that locks the order, checks the status before it and records an event. Never accept a status from a request.
 - Saving or editing an order calls `ReminderPlanner::orderSaved()` or `orderEdited()` in the same transaction.
+
+## Building on the Inventory module
+
+- Stock is the sum of the batches of a medicine. Read it with `Medicine::usableStock()`, which leaves out expired batches, and load `batches` first.
+- Change stock only through `StockService` of Inventory. Each change saves the batch and a movement together. For an order: `lock()`, then check the number, then `dispense()`, in one transaction.
+- Read stock that you are about to change with a lock. In a MySQL transaction, a normal read can return what it was when the transaction began.
+- `StockForecast` is the only place with the forecast. Its rules are in `config/inventory.php` and are not approved yet.
+- `StockService` must not use the Orders module, which uses it. `InventoryService` reads orders through `OrderLookup`.
 - SQLite ignores row locks, so test changes to stock with MySQL too, on a separate database.
 
 ## Building on the Reminders module

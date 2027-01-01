@@ -45,7 +45,6 @@ class PrivacyTest extends GpRequestsTestCase
             'gp_requests.decide' => [['put', "{$url}/decision"], ['post', "{$url}/patient-told"]],
             'settings.manage' => [
                 ['post', '/api/v1/medicines'], ['patch', "/api/v1/medicines/{$this->medicine->id}"],
-                ['put', "/api/v1/medicines/{$this->medicine->id}/stock"],
             ],
         ];
 

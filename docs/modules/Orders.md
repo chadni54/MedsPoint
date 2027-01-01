@@ -123,7 +123,10 @@ Returns one order.
           "ends_on": "2027-01-21",
           "in_stock": 420,
           "is_checked": false,
-          "stock_left": null
+          "stock_left": null,
+          "batches": [{ "id": "019b7400-0000-7000-8000-000000000070", "batch_number": "AB123", "expires_on": "2027-12-31", "quantity": 420, "is_expired": false, "expires_soon": false }],
+          "suggested_batches": [{ "batch_id": "019b7400-0000-7000-8000-000000000070", "quantity": 30 }],
+          "dispensed_batches": []
         }
       ],
       "shortages": [],
@@ -138,7 +141,10 @@ Returns one order.
 
 - `shortages` has a row for each medicine without enough stock: `{ "medicine": "Lansoprazole 30 mg", "needed": 28, "in_stock": 10 }`.
 - `reminders` are the [reminders](Reminders.md) of this order. It is empty for people without `reminders.view`. `next_reminder_on` is `null` when no message is planned.
+- `in_stock` leaves out expired batches.
 - `stock_left` is the stock just after this order took its quantity.
+- `batches` are the ones to choose from, and `suggested_batches` the ones that expire first. Both are empty once the stock is taken.
+- `dispensed_batches` is what the patient got: `{ "batch_number": "AB123", "expires_on": "2027-12-31", "quantity": 30 }`. It is empty for orders from before batches were recorded.
 
 **Errors:** `401`, `403`, `404`.
 
@@ -273,13 +279,20 @@ Saves the tick of one medicine, so that two people do not undo each other's tick
 
 ### POST /api/v1/orders/{order}/finish-dispensing
 
-Checks the stock again and takes the quantities from it: all medicines or none. The status stays `dispensing`.
+Checks the stock again and takes the quantities from it: all medicines or none. The status stays `dispensing`. Each batch that is used is kept in the [stock history](Inventory.md).
 
 **Access:** staff session with `orders.dispense`. **Rate limit:** 60 per minute.
 
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `batches` | array | no | max 200. A medicine without rows uses the batches that expire first |
+| `batches.*.item_id` | string | yes | ID of the medicine in this order (`items.*.id`) |
+| `batches.*.batch_id` | string | yes | uuid of a batch of this medicine that has not expired |
+| `batches.*.quantity` | integer | yes | 1 or more. The rows of a medicine add up to its quantity |
+
 **Response `200`**: `data.order` is a saved order.
 
-**Errors:** `401`, `403`, `404`, `409` with `WRONG_STATUS` or `NOT_ENOUGH_STOCK`, and `422` with `MEDICINES_NOT_CHECKED` and the names in `errors.medicines`.
+**Errors:** `401`, `403`, `404`, `409` with `WRONG_STATUS`, `NOT_ENOUGH_STOCK` or `BATCH_CHANGED` (a chosen batch has too little left, or has expired), and `422` for wrong batches, or with `MEDICINES_NOT_CHECKED` and the names in `errors.medicines`.
 
 ### POST /api/v1/orders/{order}/pack
 

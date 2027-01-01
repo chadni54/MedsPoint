@@ -17,6 +17,9 @@
             >
               <component :is="item.icon" class="h-4.5 w-4.5" aria-hidden="true" />
               {{ item.label }}
+              <span v-if="item.hasStockAlerts && stockAlerts.count" class="ml-auto rounded-full border border-red-800 bg-white px-2 text-xs font-semibold text-red-800">
+                {{ stockAlerts.count }}<span class="sr-only"> need attention</span>
+              </span>
             </RouterLink>
           </li>
         </ul>
@@ -26,13 +29,24 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { navigation } from '@/components/layout/navigation';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
+import { useStockAlertsStore } from '@/modules/inventory/stores/stockAlerts';
 
 const route = useRoute();
 const authStore = useAuthStore();
+const stockAlerts = useStockAlertsStore();
+
+// Orders and other people change the stock too, so the number is read again on each page.
+watch(
+  () => route.path,
+  () => {
+    if (authStore.can('inventory.view')) stockAlerts.refresh();
+  },
+  { immediate: true },
+);
 
 const groups = computed(() =>
   navigation

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Domains\Inventory\Models\StockBatch;
 use App\Domains\Medicines\Models\Medicine;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -21,6 +22,14 @@ class MedicineFactory extends Factory
             'unit' => 'tablets',
             'is_active' => true,
         ];
+    }
+
+    /** One batch, without a movement: enough to dispense from. */
+    public function withStock(int $quantity, string $batchNumber = 'TEST1', ?string $expiresOn = null): static
+    {
+        return $this->afterCreating(fn (Medicine $medicine) => $quantity === 0 ? null : (new StockBatch)->forceFill([
+            'medicine_id' => $medicine->id, 'batch_number' => $batchNumber, 'expires_on' => $expiresOn, 'quantity' => $quantity,
+        ])->save());
     }
 
     public function inactive(): static

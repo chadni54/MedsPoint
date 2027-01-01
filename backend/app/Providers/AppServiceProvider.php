@@ -79,6 +79,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('order-writes', fn (Request $request) => Limit::perMinute(config('orders.limits.writes_per_minute'))
             ->by($request->user()->id));
 
+        RateLimiter::for('inventory-writes', fn (Request $request) => Limit::perMinute(config('inventory.limits.writes_per_minute'))
+            ->by($request->user()->id));
+
         RateLimiter::for('reminder-writes', fn (Request $request) => Limit::perMinute(config('reminders.limits.writes_per_minute'))
             ->by($request->user()->id));
 

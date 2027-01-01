@@ -5,10 +5,15 @@ namespace App\Domains\GpRequests\Services;
 use App\Domains\GpRequests\Repositories\GpRequestRepository;
 use Carbon\CarbonInterface;
 
-/** What the Reminders module needs to know about GP requests. It uses no other module. */
+/** What the Reminders and Medicines modules need to know about GP requests. It uses no other module. */
 class RequestLookup
 {
     public function __construct(private readonly GpRequestRepository $requests) {}
+
+    public function usesMedicine(string $medicineId): bool
+    {
+        return $this->requests->usesMedicine($medicineId);
+    }
 
     /**
      * Medicines that a request already asks for: one that waits, or an approved one that still

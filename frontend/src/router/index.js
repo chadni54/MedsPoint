@@ -6,6 +6,7 @@ import { useAuthStore } from '@/modules/authentication/stores/auth';
 import { useFlashStore } from '@/stores/flash';
 import { localRedirect } from '@/utils/localRedirect';
 import { gpRequestRoutes } from '@/modules/gp-requests/routes';
+import { inventoryRoutes } from '@/modules/inventory/routes';
 import { medicineRoutes } from '@/modules/medicines/routes';
 import { orderRoutes } from '@/modules/orders/routes';
 import { patientRoutes } from '@/modules/patients/routes';
@@ -76,6 +77,7 @@ const router = createRouter({
         ...reminderRoutes,
         ...gpRequestRoutes,
         ...orderRoutes,
+        ...inventoryRoutes,
         ...medicineRoutes,
         {
           path: ':pathMatch(.*)*',

@@ -1,4 +1,4 @@
-import { BeakerIcon, BellIcon, BuildingOffice2Icon, ClipboardDocumentListIcon, EnvelopeIcon, Squares2X2Icon, UserCircleIcon, UsersIcon } from '@heroicons/vue/24/outline';
+import { ArchiveBoxIcon, BeakerIcon, BellIcon, BuildingOffice2Icon, ClipboardDocumentListIcon, EnvelopeIcon, Squares2X2Icon, UserCircleIcon, UsersIcon } from '@heroicons/vue/24/outline';
 
 // Add a module here when its pages exist. Groups without a visible page are not shown.
 export const navigation = [
@@ -16,6 +16,8 @@ export const navigation = [
       { label: 'Reminders', route: 'reminders', icon: BellIcon, permission: 'reminders.view' },
       { label: 'GP requests', route: 'gp-requests', icon: EnvelopeIcon, permission: 'gp_requests.view' },
       { label: 'Orders', route: 'orders', icon: ClipboardDocumentListIcon, permission: 'orders.view' },
+      // The badge is the number of medicines that need attention.
+      { label: 'Inventory', route: 'inventory', icon: ArchiveBoxIcon, permission: 'inventory.view', hasStockAlerts: true },
     ],
   },
   {

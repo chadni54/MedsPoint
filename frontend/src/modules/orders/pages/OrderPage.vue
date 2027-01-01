@@ -16,8 +16,7 @@
       <div class="flex flex-wrap gap-3">
         <template v-if="order.status === 'received'">
           <RouterLink v-if="authStore.can('orders.edit')" :to="{ name: 'order-edit', params: { id: order.id } }" class="btn-outline">Edit order</RouterLink>
-          <!-- Opens Inventory when that module is built. Until then the stock is on the Medicines page. -->
-          <RouterLink v-if="isWaitingForStock && authStore.can('settings.manage')" :to="{ name: 'medicines' }" class="btn-primary">View stock in Medicines</RouterLink>
+          <RouterLink v-if="isWaitingForStock && authStore.can('inventory.view')" :to="{ name: 'inventory-medicine', params: { id: firstShort.medicine_id } }" class="btn-primary">View in Inventory</RouterLink>
           <button v-if="!isWaitingForStock && canDispense" type="button" class="btn-primary" :disabled="loading" @click="run(start)">Start dispensing</button>
         </template>
         <template v-if="isChecking && canDispense">
@@ -75,7 +74,7 @@
 
         <section class="min-w-0 md:col-span-2">
           <h2 class="font-semibold">{{ isChecking ? 'Check each medicine' : 'Medicines' }}</h2>
-          <div class="card mt-2 overflow-x-auto">
+          <div class="card relative mt-2 overflow-x-auto">
             <table class="data-table">
               <thead>
                 <tr>
@@ -84,6 +83,7 @@
                   <th scope="col">Quantity</th>
                   <th v-if="showsEnd" scope="col">Ends on</th>
                   <th v-if="!isOver" scope="col">{{ isDispensed ? 'Stock left' : 'In stock' }}</th>
+                  <th v-if="isChecking || hasDispensedBatches" scope="col">{{ isChecking ? 'Take from' : 'Batch' }}</th>
                   <th v-if="!isChecking" scope="col">Status</th>
                 </tr>
               </thead>
@@ -104,6 +104,13 @@
                   <!-- The patient does not have a medicine whose delivery failed. -->
                   <td v-if="showsEnd" class="whitespace-nowrap">{{ order.status === 'failed' ? '—' : formatDate(item.ends_on) }}</td>
                   <td v-if="!isOver">{{ isDispensed ? item.stock_left : item.in_stock }}</td>
+                  <td v-if="isChecking">
+                    <BatchList :batches="batchesToTake(item)" :ends-on="item.ends_on" />
+                    <button v-if="canDispense && item.batches.length > 1" type="button" class="text-link mt-1 cursor-pointer" :disabled="loading" @click="choosing = item">
+                      Change<span class="sr-only"> the batches of {{ item.label }}</span>
+                    </button>
+                  </td>
+                  <td v-else-if="hasDispensedBatches"><BatchList :batches="item.dispensed_batches" :ends-on="item.ends_on" /></td>
                   <td v-if="!isChecking"><OrderStatus :status="itemStatus(item)" /></td>
                 </tr>
               </tbody>
@@ -114,13 +121,16 @@
       </div>
       <OrderProgress :order="order" />
     </div>
+    <ChooseBatchesDialog v-if="choosing" :item="choosing" :picks="picksOf(choosing)" @chosen="chosen[choosing.id] = $event" @close="choosing = null" />
   </template>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
+import BatchList from '@/modules/orders/components/BatchList.vue';
+import ChooseBatchesDialog from '@/modules/orders/components/ChooseBatchesDialog.vue';
 import OrderProgress from '@/modules/orders/components/OrderProgress.vue';
 import OrderStatus from '@/modules/orders/components/OrderStatus.vue';
 import { useOrder } from '@/modules/orders/composables';
@@ -141,6 +151,11 @@ const savingTicks = ref(0);
 // { title, text }
 const problem = ref(null);
 
+// Order item ID => the batches that staff chose. Without it, Medspoint's proposal counts.
+const chosen = reactive({});
+// The item whose batches are being chosen.
+const choosing = ref(null);
+
 const canDispense = computed(() => authStore.can('orders.dispense'));
 const isDispensed = computed(() => order.value.dispensed_at !== null);
 const isWaitingForStock = computed(() => order.value.status === 'received' && order.value.shortages.length > 0);
@@ -149,6 +164,8 @@ const isChecking = computed(() => order.value.status === 'dispensing' && !isDisp
 const isOver = computed(() => ['delivered', 'failed'].includes(order.value.status));
 const showsEnd = computed(() => order.value.status !== 'dispensing' && order.value.status !== 'packed');
 const showsShortages = computed(() => order.value.shortages.length > 0 && (isWaitingForStock.value || isChecking.value));
+const firstShort = computed(() => order.value.items.find((item) => item.quantity > item.in_stock));
+const hasDispensedBatches = computed(() => order.value.items.some((item) => item.dispensed_batches.length > 0));
 const checkedCount = computed(() => order.value.items.filter((item) => item.is_checked).length);
 
 const at = (time) => formatDateTime(time).replace(' ', ' at ');
@@ -163,6 +180,15 @@ function itemStatus(item) {
   if (isDispensed.value) return 'dispensed';
   return item.quantity > item.in_stock ? 'not_enough_stock' : 'in_stock';
 }
+
+/** A choice that no longer fits the stock is dropped, so the page shows what Finish will use. */
+function picksOf(item) {
+  const picks = chosen[item.id];
+  const fits = picks?.every(({ batch_id: id, quantity }) => item.batches.some((batch) => batch.id === id && batch.quantity >= quantity));
+  return fits ? picks : item.suggested_batches;
+}
+
+const batchesToTake = (item) => picksOf(item).map(({ batch_id: id, quantity }) => ({ ...item.batches.find((batch) => batch.id === id), quantity }));
 
 /** Every answer ends with a fresh order, also a refusal: somebody else may have changed it. */
 async function run(action) {
@@ -190,7 +216,10 @@ function describe(error) {
 const start = () => orderService.startDispensing(order.value.id);
 
 async function finish() {
-  const { data } = await orderService.finishDispensing(order.value.id);
+  const { data } = await orderService.finishDispensing(
+    order.value.id,
+    order.value.items.flatMap((item) => picksOf(item).map((pick) => ({ item_id: item.id, ...pick }))),
+  );
   flash.show(data.message, 'Next step: pack the medicine.');
 }
 

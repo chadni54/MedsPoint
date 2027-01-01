@@ -21,20 +21,25 @@
       aria-label="Search by name"
       class="mt-6 h-11 w-full max-w-md rounded-md border border-slate-500 bg-white px-3.5 text-sm placeholder:text-slate-500 focus:outline-2 focus:outline-brand-600"
     />
-    <div class="card mt-4 overflow-x-auto">
+    <div class="card relative mt-4 overflow-x-auto">
       <table class="data-table">
         <thead>
-          <tr><th scope="col">Medicine</th><th scope="col">Strength</th><th scope="col">Unit</th><th scope="col">In stock</th><th scope="col">Status</th><th scope="col">Action</th></tr>
+          <tr><th scope="col">Medicine</th><th scope="col">Strength</th><th scope="col">Unit</th><th scope="col">Pack size</th><th scope="col">In stock</th><th scope="col">Status</th><th scope="col">Action</th></tr>
         </thead>
         <tbody>
           <tr v-for="medicine in shown" :key="medicine.id">
             <td class="font-medium">{{ medicine.name }}</td>
             <td>{{ medicine.strength || '—' }}</td>
             <td>{{ medicine.unit }}</td>
-            <td>{{ medicine.stock_quantity }}</td>
+            <td>{{ medicine.pack_size ?? '—' }}</td>
+            <td>
+              <RouterLink v-if="authStore.can('inventory.view')" :to="{ name: 'inventory-medicine', params: { id: medicine.id } }" class="text-link">
+                {{ medicine.stock_quantity }}<span class="sr-only"> {{ medicine.unit }} of {{ medicine.name }} {{ medicine.strength }}, open in Inventory</span>
+              </RouterLink>
+              <template v-else>{{ medicine.stock_quantity }}</template>
+            </td>
             <td><StatusBadge :status="medicine.is_active ? 'active' : 'inactive'" /></td>
             <td class="whitespace-nowrap">
-              <button type="button" class="btn-outline mr-2" :aria-label="`Change stock of ${medicine.name} ${medicine.strength}`" @click="counting = medicine">Change stock</button>
               <button type="button" class="btn-outline" :aria-label="`Edit ${medicine.name} ${medicine.strength}`" @click="edit(medicine)">Edit</button>
             </td>
           </tr>
@@ -47,24 +52,22 @@
   </template>
 
   <MedicineDialog v-if="isOpen" :medicine="editing" @saved="load" @close="isOpen = false" />
-  <StockDialog v-if="counting" :medicine="counting" @saved="load" @close="counting = null" />
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
+import { useAuthStore } from '@/modules/authentication/stores/auth';
 import MedicineDialog from '@/modules/medicines/components/MedicineDialog.vue';
-import StockDialog from '@/modules/medicines/components/StockDialog.vue';
 import { medicineService } from '@/modules/medicines/services/medicineService';
 import StatusBadge from '@/modules/patients/components/StatusBadge.vue';
 
+const authStore = useAuthStore();
 const medicines = ref(null);
 const loadError = ref('');
 const search = ref('');
 const editing = ref(null);
 const isOpen = ref(false);
-// The medicine whose stock is changed.
-const counting = ref(null);
 
 const shown = computed(() => {
   const text = search.value.trim().toLowerCase();

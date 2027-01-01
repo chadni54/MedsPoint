@@ -60,6 +60,11 @@ class GpRequestRepository
             ->all();
     }
 
+    public function usesMedicine(string $medicineId): bool
+    {
+        return GpRequestItem::query()->where('medicine_id', $medicineId)->exists();
+    }
+
     public function detailsOrFail(string $id): GpRequest
     {
         return GpRequest::query()->with(self::DETAILS)->findOrFail($id);

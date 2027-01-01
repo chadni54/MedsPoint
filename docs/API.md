@@ -12,6 +12,7 @@ Local base URL: `http://medspoint-api.test`. Endpoints are under `/api/v1`.
 | Orders | [modules/Orders.md](modules/Orders.md) |
 | Reminders | [modules/Reminders.md](modules/Reminders.md) |
 | Medicines | [modules/Medicines.md](modules/Medicines.md) |
+| Inventory | [modules/Inventory.md](modules/Inventory.md) |
 
 ## Requests
 

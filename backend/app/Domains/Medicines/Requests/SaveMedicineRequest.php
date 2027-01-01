@@ -40,6 +40,8 @@ class SaveMedicineRequest extends FormRequest
             'name' => ['bail', ...$presence, 'string', 'max:150'],
             'strength' => ['bail', 'sometimes', 'string', 'max:50'],
             'unit' => ['bail', ...$presence, 'string', Rule::enum(MedicineUnit::class)],
+            // How many of the unit are in one pack. Null when it is not known.
+            'pack_size' => ['bail', 'sometimes', 'nullable', 'integer', 'min:1', 'max:10000'],
             'is_active' => ['sometimes', 'required', 'boolean'],
         ];
     }
@@ -53,6 +55,7 @@ class SaveMedicineRequest extends FormRequest
             'name.max' => 'Use 150 characters or fewer.',
             'name.*' => 'Enter the medicine name.',
             'strength.max' => 'Use 50 characters or fewer.',
+            'pack_size.*' => 'Enter a whole number from 1 to 10000, or leave it empty.',
             'unit.*' => 'Select the unit.',
         ];
     }

@@ -24,11 +24,11 @@ class PermissionTest extends TestCase
     public function test_each_user_type_has_the_agreed_codes(): void
     {
         $dispatcher = [
-            'gp_requests.decide', 'gp_requests.edit', 'gp_requests.view', 'orders.edit', 'orders.view',
+            'gp_requests.decide', 'gp_requests.edit', 'gp_requests.view', 'inventory.view', 'orders.edit', 'orders.view',
             'patients.change_status', 'patients.edit', 'patients.link', 'patients.view', 'riders.manage', 'riders.reset_pin',
             'reminders.edit', 'reminders.view',
         ];
-        $pharmacy = [...$dispatcher, 'orders.dispense', 'patients.export', 'patients.view_nhs_number', 'reminders.settings'];
+        $pharmacy = [...$dispatcher, 'inventory.adjust', 'inventory.edit', 'orders.dispense', 'patients.export', 'patients.view_nhs_number', 'reminders.settings'];
         $administrator = [...$pharmacy, 'activity_logs.view', 'patients.import', 'permissions.manage', 'settings.manage', 'users.manage'];
 
         $this->assertEqualsCanonicalizing($dispatcher, User::factory()->dispatcher()->create()->permissionCodes());

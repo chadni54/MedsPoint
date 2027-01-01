@@ -101,6 +101,7 @@ class Order extends Model
      * What is missing right now. It is never saved, so it clears by itself when stock is added.
      *
      * @param  ?Collection<string, Medicine>  $stock  Locked rows by ID, when they were just read.
+     *                                                Expired batches do not count.
      * @return list<array{medicine: string, needed: int, in_stock: int}>
      */
     public function shortages(?Collection $stock = null): array
@@ -113,7 +114,7 @@ class Order extends Model
             ->map(fn (OrderItem $item) => [
                 'medicine' => $item->label(),
                 'needed' => $item->quantity,
-                'in_stock' => ($stock?->get($item->medicine_id) ?? $item->medicine)->stock_quantity,
+                'in_stock' => ($stock?->get($item->medicine_id) ?? $item->medicine)->usableStock(),
             ])
             ->filter(fn (array $row) => $row['needed'] > $row['in_stock'])
             ->values()

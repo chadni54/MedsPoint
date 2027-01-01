@@ -17,6 +17,7 @@ class DomainServiceProvider extends ServiceProvider
         'Authentication',
         'Patients',
         'Medicines',
+        'Inventory',
         'GpRequests',
         'Orders',
         'Reminders',

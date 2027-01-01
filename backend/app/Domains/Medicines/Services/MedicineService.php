@@ -2,16 +2,25 @@
 
 namespace App\Domains\Medicines\Services;
 
+use App\Domains\GpRequests\Services\RequestLookup;
+use App\Domains\Inventory\Repositories\StockRepository;
 use App\Domains\Medicines\Models\Medicine;
 use App\Domains\Medicines\Repositories\MedicineRepository;
+use App\Domains\Orders\Services\OrderLookup;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class MedicineService
 {
-    public function __construct(private readonly MedicineRepository $medicines) {}
+    public function __construct(
+        private readonly MedicineRepository $medicines,
+        private readonly StockRepository $stock,
+        private readonly OrderLookup $orders,
+        private readonly RequestLookup $requests,
+    ) {}
 
     /** @return Collection<int, Medicine> */
     public function all(): Collection
@@ -41,7 +50,23 @@ class MedicineService
      */
     public function edit(string $id, array $attributes): Medicine
     {
-        return $this->refusingRepeats(fn () => $this->medicines->save($this->medicines->findOrFail($id), $attributes));
+        return $this->refusingRepeats(fn () => DB::transaction(function () use ($id, $attributes): Medicine {
+            $medicine = $this->medicines->lockOrFail($id);
+
+            if (isset($attributes['unit']) && $attributes['unit'] !== $medicine->unit->value && $this->isUsed($id)) {
+                throw ValidationException::withMessages([
+                    'unit' => 'The unit cannot change because this medicine has stock, orders or GP requests. Add a new medicine instead.',
+                ]);
+            }
+
+            return $this->medicines->save($medicine, $attributes);
+        }));
+    }
+
+    /** INV-20: its quantities count the unit, so 420 tablets would become 420 packs. */
+    private function isUsed(string $id): bool
+    {
+        return $this->stock->hasMovements($id) || $this->orders->usesMedicine($id) || $this->requests->usesMedicine($id);
     }
 
     /** @param Closure(): Medicine $save */

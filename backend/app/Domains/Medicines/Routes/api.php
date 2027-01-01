@@ -9,6 +9,5 @@ Route::middleware(['auth:sanctum', 'staff', 'throttle:api'])->group(function ():
     Route::middleware('can:settings.manage')->group(function (): void {
         Route::post('/medicines', [MedicineController::class, 'store']);
         Route::patch('/medicines/{medicine}', [MedicineController::class, 'update'])->whereUuid('medicine');
-        Route::put('/medicines/{medicine}/stock', [MedicineController::class, 'changeStock'])->whereUuid('medicine');
     });
 });
