@@ -78,9 +78,20 @@ Every response has the same shape:
 
 - Deliveries uses Orders, through `OrderLookup`. Orders must not use Deliveries.
 - An order needs a package before it gets a delivery request.
-- The modules for riders, failed deliveries and returns add a method to `DeliveryService` for each step: lock the order first, then the request, check the status before it, move both, and record both events in one transaction.
+- Only `DeliveryService` changes `delivery_requests`. The modules for the rider app, failed deliveries and returns add a method to it for each step: lock the order first, then the request, check the status before it, move both, and record both events in one transaction.
 - The open statuses are in `DeliveryStatus::isOpen()` and in the generated column `open_order_id`. Change both.
 - Deliver to the `address` and `postcode` of the request, never to `patient_address_id`. That is empty when staff typed an address.
+
+## Building on the Riders, Delivery lists and Schedule modules
+
+- **Lock order everywhere:** rider, then order, then delivery list, then delivery requests by ID. In `RiderRepository::lock()` nothing may be read before the lock.
+- A rider is a user with a row in `rider_profiles`. Start every query from `RiderRepository::riders()`: people who manage riders may not reach staff accounts.
+- A temporary PIN is only in the answer that makes it. Never log it, save it, or add it to `RiderResource`.
+- Schedule and Riders need each other. To avoid a circle, Riders uses only `AssignmentLookup`, and Schedule only `RiderLookup`. Neither lookup may use another service.
+- `DeliveryRequest::assignment()` is the current rider, and `cancelledAssignment()` the one who cancelled. "Rider cancelled" is not a status.
+- Load `DeliveryRequest::ROW` before `DeliveryListResource`, or each row needs its own queries.
+- The status, riders and time slots of a delivery list are worked out from its requests. `DeliveryListStatus::of()` and `DeliveryListRepository::withStatus()` have the same rule.
+- **For the rider app:** `ScheduleService::cancelByRider()` exists and is tested, but has no endpoint yet. Sign in must refuse a locked PIN, count wrong ones in `failed_login_count`, and ask for a new PIN while `must_change_pin` is true.
 
 ## Authentication
 

@@ -23,7 +23,10 @@ use Illuminate\Support\Str;
 /** There is no delete method on purpose: delivery requests are kept. */
 class DeliveryRepository
 {
-    private const DETAILS = ['patient.mainRecord', 'order.events.doneBy', 'order.reminders.times', 'package', 'createdBy', 'events.doneBy'];
+    private const DETAILS = [
+        'patient.mainRecord', 'order.events.doneBy', 'order.reminders.times', 'package', 'createdBy', 'events.doneBy',
+        'deliveryList', 'assignments.rider.riderProfile', 'assignments.assignedBy', 'assignments.endedBy',
+    ];
 
     /**
      * @param  ?list<string>  $patientIds
@@ -38,7 +41,7 @@ class DeliveryRepository
                 fn (Builder $any) => $this->search($any, Str::lower(Str::squish($filters->search))),
             ))
             ->orderByDesc('request_number')
-            ->with(['patient.mainRecord', 'order'])
+            ->with(DeliveryRequest::ROW)
             ->paginate($perPage, ['*'], 'page', $page);
     }
 
@@ -82,6 +85,30 @@ class DeliveryRepository
     public function lockOrFail(string $id): DeliveryRequest
     {
         return DeliveryRequest::query()->lockForUpdate()->findOrFail($id);
+    }
+
+    /**
+     * Call inside a transaction. Always in the order of the ID, so that two people who choose the
+     * same requests do not block each other.
+     *
+     * @param  list<string>  $ids
+     * @return Collection<int, DeliveryRequest>
+     */
+    public function lockMany(array $ids): Collection
+    {
+        return DeliveryRequest::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /** @return Collection<int, DeliveryRequest> Call inside a transaction, after locking the list. */
+    public function lockOfList(string $listId): Collection
+    {
+        return DeliveryRequest::query()->where('delivery_list_id', $listId)->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /** Without a new version: a list says nothing about the request that somebody else may be editing. */
+    public function setList(DeliveryRequest $delivery, ?string $listId): void
+    {
+        $delivery->forceFill(['delivery_list_id' => $listId])->save();
     }
 
     public function openForOrder(string $orderId): ?DeliveryRequest

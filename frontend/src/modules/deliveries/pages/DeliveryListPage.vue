@@ -33,6 +33,8 @@
     </select>
   </form>
 
+  <SelectionBar v-if="canAssign" class="mt-4" :selected="selection.chosen.value" @clear="selection.clear" @assign="assignChosen" />
+
   <ErrorBox v-if="loadError" class="mt-6">
     {{ loadError }}
     <button type="button" class="btn-outline" @click="load">Try again</button>
@@ -52,10 +54,16 @@
   <div v-else class="card relative mt-4 overflow-x-auto" :aria-busy="loading">
     <table class="data-table">
       <thead>
-        <tr><th v-for="column in COLUMNS" :key="column" scope="col">{{ column }}</th></tr>
+        <tr>
+          <th v-if="canAssign" scope="col"><SelectBox label="Select all deliveries that need a rider" :checked="selection.hasAll.value" :disabled="!selection.selectable.value.length" @change="selection.toggleAll" /></th>
+          <th v-for="column in COLUMNS" :key="column" scope="col">{{ column }}</th>
+        </tr>
       </thead>
       <tbody :class="loading && 'opacity-60'">
         <tr v-for="delivery in deliveries" :key="delivery.id">
+          <td v-if="canAssign">
+            <SelectBox v-if="selection.canSelect(delivery)" :label="`Select ${delivery.request_code}`" :checked="selection.has(delivery)" @change="selection.toggle(delivery)" />
+          </td>
           <td class="whitespace-nowrap">
             <RouterLink :to="{ name: 'delivery', params: { id: delivery.id } }" class="text-link">{{ delivery.request_code }}</RouterLink>
           </td>
@@ -64,7 +72,8 @@
           <td class="whitespace-nowrap">{{ TYPES[delivery.delivery_type] }}</td>
           <td class="whitespace-nowrap">{{ formatDayOf(delivery.created_at) }}</td>
           <td><DeliveryDate :delivery="delivery" /></td>
-          <td><DeliveryStatus :status="delivery.status" /></td>
+          <td>{{ riderOf(delivery) }}</td>
+          <td><DeliveryStatus :status="delivery.status" :rider-cancelled="Boolean(delivery.rider_cancelled)" /></td>
           <td>
             <RouterLink :to="{ name: 'delivery', params: { id: delivery.id } }" class="btn-outline">View<span class="sr-only"> {{ delivery.request_code }}</span></RouterLink>
           </td>
@@ -78,21 +87,27 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { useAssignSelectionStore } from '@/modules/schedule/stores/assignSelection';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
 import ListTabs from '@/components/ui/ListTabs.vue';
 import PageButtons from '@/components/ui/PageButtons.vue';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
 import DeliveryDate from '@/modules/deliveries/components/DeliveryDate.vue';
 import DeliveryStatus from '@/modules/deliveries/components/DeliveryStatus.vue';
-import { PERIODS, STATUSES, TABS, TYPES } from '@/modules/deliveries/labels';
+import { PERIODS, STATUSES, TABS, TYPES, riderOf } from '@/modules/deliveries/labels';
 import { deliveryService } from '@/modules/deliveries/services/deliveryService';
 import { useDeliveryListStore } from '@/modules/deliveries/stores/deliveryList';
+import SelectBox from '@/modules/schedule/components/SelectBox.vue';
+import SelectionBar from '@/modules/schedule/components/SelectionBar.vue';
+import { useSelection } from '@/modules/schedule/composables';
 import { formatDayOf } from '@/utils/format';
 
-const COLUMNS = ['Request ID', 'Patient', 'Order ID', 'Type', 'Created on', 'Delivery date', 'Status', 'Action'];
+const COLUMNS = ['Request ID', 'Patient', 'Order ID', 'Type', 'Created on', 'Delivery date', 'Rider', 'Status', 'Action'];
 const FILTER = 'h-11 max-w-56 cursor-pointer rounded-md border border-slate-500 bg-white px-3 text-sm focus:outline-2 focus:outline-brand-600';
 const TYPING_PAUSE = 300;
 
+const router = useRouter();
 const authStore = useAuthStore();
 const list = useDeliveryListStore();
 list.openFor(authStore.user.id);
@@ -104,6 +119,14 @@ const loading = ref(false);
 const loadError = ref('');
 // Choosing the patient on the form needs the patient search.
 const canCreate = computed(() => authStore.can('deliveries.edit') && authStore.can('patients.view'));
+
+const canAssign = computed(() => authStore.can('deliveries.assign'));
+const selection = useSelection(deliveries);
+
+function assignChosen() {
+  useAssignSelectionStore().choose(selection.chosen.value, { name: 'deliveries' });
+  router.push({ name: 'schedule-assign' });
+}
 
 let latestRequest = 0;
 let typingTimer = null;

@@ -8,6 +8,16 @@ export function formatMobile(value) {
   return value.replace(/^\+44(\d{4})(\d{6})$/, '0$1 $2');
 }
 
+/** Today in the UK as "2027-03-15", wherever the computer is. */
+export const ukToday = () => formatDayOf(new Date()).split('/').reverse().join('-');
+
+/** "2027-02-28" and 1 give "2027-03-01". */
+export function addDays(date, days) {
+  const moved = new Date(`${date}T00:00:00Z`);
+  moved.setUTCDate(moved.getUTCDate() + days);
+  return moved.toISOString().slice(0, 10);
+}
+
 /** "2027-03-15" as "15/03/2027". It has no time, so no time zone may move it. */
 export function formatDate(value) {
   return value.split('-').reverse().join('/');

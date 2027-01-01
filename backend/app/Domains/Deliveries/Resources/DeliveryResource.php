@@ -6,6 +6,8 @@ use App\Domains\Deliveries\Models\DeliveryRequest;
 use App\Domains\Deliveries\Models\DeliveryRequestEvent;
 use App\Domains\Orders\Enums\OrderEventType;
 use App\Domains\Patients\Support\NhsNumber;
+use App\Domains\Riders\Resources\RiderSummaryResource;
+use App\Domains\Schedule\Models\DeliveryAssignment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -46,6 +48,18 @@ class DeliveryResource extends JsonResource
             'delivery_type' => $this->delivery_type->value,
             'delivery_date' => $this->delivery_date,
             'has_passed' => $this->hasPassed(),
+            'delivery_list' => $this->deliveryList?->only(['id', 'list_code']),
+            'slot' => $this->slot(),
+            // The last one is current while it has no end.
+            'assignments' => $this->assignments->map(fn (DeliveryAssignment $assignment) => [
+                'rider' => new RiderSummaryResource($assignment->rider),
+                'assigned_at' => $assignment->assigned_at->toIso8601String(),
+                'assigned_by' => $assignment->assignedBy->full_name,
+                'ended_at' => $assignment->ended_at?->toIso8601String(),
+                'end_kind' => $assignment->end_kind?->value,
+                'end_reason' => $assignment->end_reason,
+                'ended_by' => $assignment->endedBy?->full_name,
+            ]),
             'neighbour_name' => $this->neighbour_name,
             'neighbour_door' => $this->neighbour_door,
             'note' => $this->note,

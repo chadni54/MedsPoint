@@ -4,9 +4,12 @@ namespace App\Domains\Deliveries\Models;
 
 use App\Domains\Deliveries\Enums\DeliveryStatus;
 use App\Domains\Deliveries\Enums\DeliveryType;
+use App\Domains\DeliveryLists\Models\DeliveryList;
 use App\Domains\Orders\Models\Order;
 use App\Domains\Packages\Models\Package;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Schedule\Enums\AssignmentEnd;
+use App\Domains\Schedule\Models\DeliveryAssignment;
 use App\Models\User;
 use App\Shared\Support\UkDate;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -23,6 +26,9 @@ use LogicException;
 class DeliveryRequest extends Model
 {
     use HasUuids;
+
+    /** What DeliveryListResource needs. */
+    public const ROW = ['patient.mainRecord', 'order', 'deliveryList', 'newestAssignment.rider.riderProfile'];
 
     protected $guarded = ['*'];
 
@@ -64,6 +70,24 @@ class DeliveryRequest extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return BelongsTo<DeliveryList, $this> */
+    public function deliveryList(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryList::class);
+    }
+
+    /** @return HasMany<DeliveryAssignment, $this> Oldest first. */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(DeliveryAssignment::class)->orderBy('assigned_at')->orderBy('id');
+    }
+
+    /** @return HasOne<DeliveryAssignment, $this> Also when it has ended. Use assignment() for the current one. */
+    public function newestAssignment(): HasOne
+    {
+        return $this->hasOne(DeliveryAssignment::class)->ofMany(['assigned_at' => 'max', 'id' => 'max']);
+    }
+
     /** @return HasMany<DeliveryRequestEvent, $this> Oldest first. */
     public function events(): HasMany
     {
@@ -74,6 +98,28 @@ class DeliveryRequest extends Model
     public function currentPatient(): Patient
     {
         return $this->patient->mainRecord ?? $this->patient;
+    }
+
+    /** The rider who has it now, or who had it last when it is finished. */
+    public function assignment(): ?DeliveryAssignment
+    {
+        return $this->newestAssignment?->ended_at === null ? $this->newestAssignment : null;
+    }
+
+    /** "Rider cancelled" is not a status: the request is scheduled again. Null when it does not apply. */
+    public function cancelledAssignment(): ?DeliveryAssignment
+    {
+        return $this->status === DeliveryStatus::Scheduled && $this->newestAssignment?->end_kind === AssignmentEnd::RiderCancelled
+            ? $this->newestAssignment
+            : null;
+    }
+
+    /** @return ?array{from: string, to: string} Without the seconds that MySQL adds. */
+    public function slot(): ?array
+    {
+        return $this->slot_from === null
+            ? null
+            : ['from' => substr($this->slot_from, 0, 5), 'to' => substr($this->slot_to, 0, 5)];
     }
 
     /** DEL-06: only a mark for staff. Nothing changes by itself. */

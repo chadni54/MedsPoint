@@ -6,6 +6,7 @@ The numbers used here come from `backend/config/deliveries.php`.
 
 ## Rules for every endpoint here
 
+- **Riders, time slots and lists** are only read here. [Schedule](Schedule.md) and [Delivery lists](DeliveryLists.md) set them.
 - **Status:** no endpoint accepts a status. A step that does not fit gives `409` with `code` `WRONG_STATUS`.
 - **The order stays `packed`** when a request is created or cancelled.
 - **Own address and note:** they belong to the request only. Later changes to the patient do not change them, and they do not change the patient.
@@ -18,7 +19,8 @@ The numbers used here come from `backend/config/deliveries.php`.
 | Status | Meaning | Open |
 | --- | --- | --- |
 | `scheduled` | Created, without a rider. It can be edited or cancelled | yes |
-| `rider_assigned`, `out_for_delivery` | Set by the modules for riders, which are not built yet | yes |
+| `rider_assigned` | It has a rider. Set by [Schedule](Schedule.md) | yes |
+| `out_for_delivery` | Set by a later module | yes |
 | `delivered`, `delivered_to_neighbour`, `failed`, `returned` | Set by later modules | no |
 | `cancelled` | Stopped by staff | no |
 
@@ -40,7 +42,7 @@ One order has at most one open request. After a failed or cancelled one, it can 
 
 ### POST /api/v1/deliveries/search
 
-Lists delivery requests, 25 on a page. with the number of requests in each tab. The newest are first. It is a `POST` so that a typed patient name is not in the web address or the server's access log.
+Lists delivery requests, 25 on a page, with the number of requests in each tab. The newest are first. It is a `POST` so that a typed patient name is not in the web address or the server's access log.
 
 **Access:** staff session with `deliveries.view`. **Rate limit:** 120 per minute.
 
@@ -74,6 +76,12 @@ Lists delivery requests, 25 on a page. with the number of requests in each tab. 
         "has_passed": false,
         "status": "scheduled",
         "status_changed_at": "2026-12-22T11:15:00+00:00",
+        "version": 1,
+        "delivery_list": { "id": "019b7400-0000-7000-8000-0000000000a0", "list_code": "DL-101" },
+        "slot": { "from": "09:00", "to": "13:00" },
+        "rider": null,
+        "assigned_at": null,
+        "rider_cancelled": { "rider": "Sam Carter", "reason": "Vehicle problem", "cancelled_at": "2026-12-22T12:40:00+00:00" },
         "note": "Ring the side door",
         "created_at": "2026-12-22T11:15:00+00:00",
         "updated_at": "2026-12-22T11:15:00+00:00"
@@ -86,6 +94,8 @@ Lists delivery requests, 25 on a page. with the number of requests in each tab. 
 ```
 
 - `has_passed` is `true` for an open request with a date before today.
+- `delivery_list`, `slot`, `rider` and `assigned_at` are `null` until they are set. `rider` has `id`, `rider_code`, `full_name` and `rider_type`.
+- `rider_cancelled` is `null`, unless the last rider cancelled and nobody else has the delivery yet. The status is `scheduled` then.
 - `counts` follows the other filters, but not `tab`, `status` or `search`. `all` includes cancelled requests, so it can be more than the sum.
 
 **Errors:** `401`, `403`, `404` unknown patient, `422`.
@@ -130,6 +140,19 @@ Returns one request with its history.
       "delivery_type": "normal",
       "delivery_date": "2026-12-28",
       "has_passed": false,
+      "delivery_list": null,
+      "slot": { "from": "09:00", "to": "13:00" },
+      "assignments": [
+        {
+          "rider": { "id": "019b7400-0000-7000-8000-000000000090", "rider_code": "RD-1001", "full_name": "Sam Carter", "rider_type": "in_house" },
+          "assigned_at": "2026-12-22T12:20:00+00:00",
+          "assigned_by": "Test Staff",
+          "ended_at": "2026-12-22T12:40:00+00:00",
+          "end_kind": "rider_cancelled",
+          "end_reason": "Vehicle problem",
+          "ended_by": "Sam Carter"
+        }
+      ],
       "neighbour_name": null,
       "neighbour_door": null,
       "note": "Ring the side door",
@@ -146,7 +169,8 @@ Returns one request with its history.
 }
 ```
 
-- `event` is `created`, `edited` or `cancelled`.
+- `event` is `created`, `edited`, `cancelled`, `listed`, `unlisted`, `rider_assigned`, `reassigned`, `rider_cancelled` or `unassigned`.
+- `assignments` has every rider, oldest first. The last one has the delivery while its `ended_at` is `null`. `end_kind` is `reassigned`, `rider_cancelled` or `date_changed`.
 - `next_reminder_on` is `null` without a reminder, or without `reminders.view`.
 
 **Errors:** `401`, `403`, `404`.
@@ -226,7 +250,7 @@ Creates a request for a packed order. A linked record saves on its main record.
 
 ### PATCH /api/v1/deliveries/{delivery}
 
-Edits a `scheduled` request. Send every field. The patient and order cannot change.
+Edits a `scheduled` request. Send every field. The patient and order cannot change. Another type or date takes the request out of its delivery list and removes its time slot. With a rider, use [change-date](Schedule.md).
 
 **Access:** staff session with `deliveries.edit`. **Rate limit:** 60 per minute.
 
@@ -241,7 +265,7 @@ Edits a `scheduled` request. Send every field. The patient and order cannot chan
 
 ### POST /api/v1/deliveries/{delivery}/cancel
 
-Cancels a `scheduled` request. The order stays packed.
+Cancels a `scheduled` request. The order stays packed, and the request leaves its delivery list.
 
 **Access:** staff session with `deliveries.edit`. **Rate limit:** 60 per minute.
 

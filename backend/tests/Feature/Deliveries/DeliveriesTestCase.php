@@ -72,7 +72,7 @@ abstract class DeliveriesTestCase extends OrdersTestCase
     }
 
     /**
-     * Straight to a status: the modules for riders and returns do not exist yet.
+     * Straight to a status: the rider app and the module for returns do not exist yet.
      *
      * @param  array<string, mixed>  $attributes
      */

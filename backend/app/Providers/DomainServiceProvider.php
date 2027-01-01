@@ -23,6 +23,9 @@ class DomainServiceProvider extends ServiceProvider
         'Reminders',
         'Packages',
         'Deliveries',
+        'Riders',
+        'DeliveryLists',
+        'Schedule',
     ];
 
     public function boot(): void

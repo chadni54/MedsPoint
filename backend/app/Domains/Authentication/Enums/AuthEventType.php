@@ -14,4 +14,7 @@ enum AuthEventType: string
     case PasswordChanged = 'password_changed';
     case UserCreated = 'user_created';
     case UserUpdated = 'user_updated';
+    case UserActivated = 'user_activated';
+    case UserDeactivated = 'user_deactivated';
+    case PinReset = 'pin_reset';
 }

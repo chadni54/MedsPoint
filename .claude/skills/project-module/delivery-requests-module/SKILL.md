@@ -89,7 +89,7 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | Permissions, Patients, addresses | built | everything | |
 | Orders | built, up to Packed | everything | |
 | Packages (`packages-module`) | built | package ID, "Package ready" | |
-| Riders, Delivery lists, Schedule | not built | `rider_assigned`, the rider's name, time slot, "Assign rider" and the checkboxes of 76a | Show "Not assigned". Every request stays Scheduled or Cancelled |
+| Riders, Delivery lists, Schedule | built on 1 January 2027 | `rider_assigned`, the rider's name, time slot, "Assign rider" and the checkboxes of 76a | |
 | Rider app, Failed deliveries, Returns | not built | the later statuses, proof | Do not add buttons that set Delivered or Failed by hand without asking (open point B6) |
 | Notifications | not built | "Delivery booked" and its link | Leave out |
 | Reminders | built | counting from the delivery date, REM-05 | Keep `CountFrom::Delivery` off until something sets Delivered |

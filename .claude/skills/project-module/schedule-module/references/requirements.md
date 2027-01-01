@@ -40,7 +40,7 @@ A same-day delivery never has Change date.
 | --- | --- | --- | --- |
 | Delivery requests | yes | 1 to 50 different ones (N). Shown only | |
 | Assigned date and time | | shown only. The server sets it | |
-| Delivery date | yes | from today, at most 60 days ahead, as for a request. Today, and read-only, when one of them is same day | Enter a delivery date. |
+| Delivery date | | shown only. The date of the deliveries, which must all have the same one, today or later | Choose deliveries with the same date. |
 | Time slot from | yes | every 30 minutes from 08:00 to 20:00 (N). There are no fixed slots | Choose the start time. |
 | Time slot to | yes | the same, later than the start. For today, not in the past (N) | Choose the end time. |
 | Rider | yes | active and available | Choose one available rider. |
@@ -75,13 +75,13 @@ A same-day delivery never has Change date.
 | --- | --- | --- |
 | SCH-10 | Staff select one or more deliveries without a rider and assign them together | V, 97a |
 | SCH-11 | Staff can also assign one delivery from its row, a whole list (94), or from Delivery requests (76a, 79) | V |
-| SCH-12 | The form shows every active rider with availability and deliveries on the chosen date. Another date loads them again | V, 98; the second N |
+| SCH-12 | The form shows every active rider with availability and deliveries on the delivery date | V, 98 |
 | SCH-13 | A rider who is not available is grey and cannot be chosen. The server refuses them too | V, 98 and F10 |
-| SCH-14 | Staff choose the date, a start time, an end time and one rider. Without them, nothing is assigned | V, 98 and 99 |
+| SCH-14 | Staff choose a start time, an end time and one rider. Without them, nothing is assigned | V, 98 and 99; the date is read-only, B3 |
 | SCH-15 | A rider can have several deliveries in the same slot. Medspoint does not refuse it | V, 98: "staff see how many, then decide" |
 | SCH-16 | Each request becomes Rider assigned, with the person and time. The order stays Packed | V, 95; the order N |
 | SCH-17 | If one delivery cannot be assigned, none is | N |
-| SCH-18 | If staff choose another date, the requests get that date. One that is in a list for another date leaves it, unless the whole list moves | N, B3 |
+| SCH-18 | The deliveries keep their date, and only deliveries with the same date can be assigned together. To use another date, staff change it first | N, B3 |
 | SCH-19 | Afterwards staff return to where they came from: the list (95), the request, or the Schedule (106) | V; the request N |
 
 **Reassign**
@@ -184,10 +184,9 @@ Texts marked * have a part about a notification. Leave that part out until messa
 | Assign without slot and rider | 422 with all errors at once | 14 |
 | Slot 13:00 to 13:00, 13:00 to 09:00, and 09:10 | Refused | 14 |
 | A slot for today that has ended, at 00:30 in summer time | Judged by UK time | 14 |
-| Assign a same-day and a normal delivery with tomorrow's date | Refused | 14 |
+| Assign deliveries with two different dates, or with a date that has passed | Refused | 18 |
 | Send 51 IDs, the same ID twice, or a text in place of the list | 422, never 500 | 10 |
 | Send `assigned_at`, `assigned_by` or `status` | Ignored | 16 |
-| Assign with another date | The requests have the new date. Those in a list of the old date leave it | 18 |
 | Assign a second delivery in the same slot | Saved | 15 |
 | Reassign | The old assignment has an end, the reason and the person. The new one is current. Date and slot are the same | 20, 21, 24 |
 | Reassign to the current rider, or without a reason | Refused, nothing changed | 23 |

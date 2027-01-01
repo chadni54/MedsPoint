@@ -23,7 +23,7 @@
             <td class="whitespace-nowrap">{{ TYPES[delivery.delivery_type] }}</td>
             <td><DeliveryDate :delivery="delivery" /></td>
             <td class="whitespace-nowrap">{{ riderOf(delivery) }}</td>
-            <td><DeliveryStatus :status="delivery.status" /></td>
+            <td><DeliveryStatus :status="delivery.status" :rider-cancelled="Boolean(delivery.rider_cancelled)" /></td>
             <td class="whitespace-nowrap">{{ lastUpdated(delivery.updated_at) }}</td>
             <td class="break-words">{{ delivery.note ?? '—' }}</td>
           </tr>

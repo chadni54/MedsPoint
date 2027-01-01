@@ -2,7 +2,7 @@
 
 namespace App\Domains\Deliveries\Enums;
 
-/** This module sets only "scheduled" and "cancelled". The modules for riders and returns set the others. */
+/** Only DeliveryService sets a status. The later modules for the rider app and returns need the ones after "rider assigned". */
 enum DeliveryStatus: string
 {
     case Scheduled = 'scheduled';

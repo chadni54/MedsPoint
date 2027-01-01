@@ -6,6 +6,7 @@ import { useAuthStore } from '@/modules/authentication/stores/auth';
 import { useFlashStore } from '@/stores/flash';
 import { localRedirect } from '@/utils/localRedirect';
 import { deliveryRoutes } from '@/modules/deliveries/routes';
+import { deliveryListRoutes } from '@/modules/delivery-lists/routes';
 import { gpRequestRoutes } from '@/modules/gp-requests/routes';
 import { inventoryRoutes } from '@/modules/inventory/routes';
 import { medicineRoutes } from '@/modules/medicines/routes';
@@ -13,6 +14,8 @@ import { orderRoutes } from '@/modules/orders/routes';
 import { packageRoutes } from '@/modules/packages/routes';
 import { patientRoutes } from '@/modules/patients/routes';
 import { reminderRoutes } from '@/modules/reminders/routes';
+import { riderRoutes } from '@/modules/riders/routes';
+import { scheduleRoutes } from '@/modules/schedule/routes';
 import { setSessionEndedHandler } from '@/services/api';
 
 const router = createRouter({
@@ -81,6 +84,9 @@ const router = createRouter({
         ...orderRoutes,
         ...deliveryRoutes,
         ...packageRoutes,
+        ...deliveryListRoutes,
+        ...scheduleRoutes,
+        ...riderRoutes,
         ...inventoryRoutes,
         ...medicineRoutes,
         {

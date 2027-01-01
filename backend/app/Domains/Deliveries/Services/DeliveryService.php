@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Shared\Exceptions\ApiException;
 use App\Shared\Support\NumberSequence;
 use App\Shared\Support\UkDate;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
@@ -148,6 +149,11 @@ class DeliveryService
             $changes = $this->changes($delivery);
 
             if ($changes !== []) {
+                // It does not fit its list and time slot any more.
+                if ($delivery->isDirty(['delivery_type', 'delivery_date'])) {
+                    $delivery->forceFill(['delivery_list_id' => null, 'slot_from' => null, 'slot_to' => null]);
+                }
+
                 $this->save($delivery);
                 $this->events->record($delivery, DeliveryEventType::Edited, $user, $changes);
             }
@@ -165,6 +171,7 @@ class DeliveryService
                 'status' => DeliveryStatus::Cancelled,
                 'status_changed_at' => now(),
                 'cancel_reason' => $reason,
+                'delivery_list_id' => null,
             ]);
             $this->save($delivery);
             $this->events->record($delivery, DeliveryEventType::Cancelled, $user);
@@ -173,17 +180,163 @@ class DeliveryService
         });
     }
 
+    /** Call inside a transaction: the request stays locked until it ends. */
+    public function lock(string $id): DeliveryRequest
+    {
+        return $this->deliveries->lockOrFail($id);
+    }
+
+    public function lockAssigned(string $id, int $version): DeliveryRequest
+    {
+        return $this->lockIn(DeliveryStatus::RiderAssigned, $id, $version);
+    }
+
+    /**
+     * @param  array<string, int>  $versions  Request ID => the version the person saw.
+     * @return Collection<int, DeliveryRequest>
+     */
+    public function lockForRider(array $versions): Collection
+    {
+        $found = $this->deliveries->lockMany(array_keys($versions));
+
+        if ($found->count() !== count($versions)) {
+            throw ValidationException::withMessages(['deliveries' => 'Choose the deliveries again.']);
+        }
+
+        foreach ($found as $delivery) {
+            if ($delivery->status !== DeliveryStatus::Scheduled) {
+                throw new ApiException(
+                    "{$delivery->request_code} cannot be assigned. It is now: {$delivery->status->label()}. Nothing is assigned.",
+                    409,
+                    errorCode: 'WRONG_STATUS',
+                );
+            }
+
+            if ($delivery->version !== $versions[$delivery->id]) {
+                throw new ApiException(
+                    "{$delivery->request_code} was changed by someone else. Nothing is assigned. Reload the page to see the latest details.",
+                    409,
+                    errorCode: 'VERSION_CONFLICT',
+                );
+            }
+        }
+
+        return $found;
+    }
+
+    /** The order stays packed until the rider picks it up. */
+    public function assign(DeliveryRequest $delivery, string $from, string $to, string $assignmentId, User $user): void
+    {
+        $this->moveTo(DeliveryStatus::RiderAssigned, $delivery, ['slot_from' => "{$from}:00", 'slot_to' => "{$to}:00"]);
+        $this->events->record($delivery, DeliveryEventType::RiderAssigned, $user, ['assignment_id' => $assignmentId]);
+    }
+
+    /** Also a new version, so that somebody who saw the old rider gets a message. */
+    public function reassigned(DeliveryRequest $delivery, string $assignmentId, User $user): void
+    {
+        $this->save($delivery);
+        $this->events->record($delivery, DeliveryEventType::Reassigned, $user, ['assignment_id' => $assignmentId]);
+    }
+
+    public function unassignForDate(DeliveryRequest $delivery, string $date, string $assignmentId, User $user): DeliveryRequest
+    {
+        $details = ['assignment_id' => $assignmentId, 'delivery_date' => [$delivery->delivery_date, $date]];
+        $this->moveTo(DeliveryStatus::Scheduled, $delivery, [
+            'delivery_date' => $date,
+            'slot_from' => null,
+            'slot_to' => null,
+            'delivery_list_id' => null,
+        ]);
+        $this->events->record($delivery, DeliveryEventType::Unassigned, $user, $details);
+
+        return $delivery;
+    }
+
+    /** It keeps its slot and list: only the rider is missing. */
+    public function cancelledByRider(DeliveryRequest $delivery, string $assignmentId, User $rider): void
+    {
+        $this->refuseUnless(DeliveryStatus::RiderAssigned, $delivery);
+        $this->moveTo(DeliveryStatus::Scheduled, $delivery);
+        $this->events->record($delivery, DeliveryEventType::RiderCancelled, $rider, ['assignment_id' => $assignmentId]);
+    }
+
+    /**
+     * Locks the chosen requests and refuses all of them if one does not fit the list.
+     *
+     * @param  list<string>  $ids
+     * @return Collection<int, DeliveryRequest>
+     */
+    public function lockForList(array $ids, DeliveryType $type, string $date): Collection
+    {
+        $found = $this->deliveries->lockMany($ids);
+
+        if ($found->count() !== count($ids)) {
+            throw ValidationException::withMessages(['delivery_ids' => 'Choose again.']);
+        }
+
+        $packages = $this->packages->forOrders($found->pluck('order_id')->all());
+        $wrong = $found->reject(fn (DeliveryRequest $delivery) => $delivery->status === DeliveryStatus::Scheduled
+            && $delivery->delivery_list_id === null
+            && $delivery->delivery_type === $type
+            && $delivery->delivery_date === $date
+            && $packages->has($delivery->order_id));
+
+        if ($wrong->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'delivery_ids' => $wrong->pluck('request_code')->join(', ').' can no longer be added. Choose again.',
+            ]);
+        }
+
+        return $found;
+    }
+
+    /** @return Collection<int, DeliveryRequest> Call inside a transaction, after locking the list. */
+    public function lockOfList(string $listId): Collection
+    {
+        return $this->deliveries->lockOfList($listId);
+    }
+
+    public function addToList(DeliveryRequest $delivery, string $listId, User $user): void
+    {
+        $this->deliveries->setList($delivery, $listId);
+        $this->events->record($delivery, DeliveryEventType::Listed, $user, ['delivery_list_id' => $listId]);
+    }
+
+    public function removeFromList(DeliveryRequest $delivery, User $user): void
+    {
+        $this->refuseUnless(DeliveryStatus::Scheduled, $delivery);
+        $listId = $delivery->delivery_list_id;
+        $this->deliveries->setList($delivery, null);
+        $this->events->record($delivery, DeliveryEventType::Unlisted, $user, ['delivery_list_id' => $listId]);
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function moveTo(DeliveryStatus $status, DeliveryRequest $delivery, array $attributes = []): void
+    {
+        $delivery->forceFill([...$attributes, 'status' => $status, 'status_changed_at' => now()]);
+        $this->save($delivery);
+    }
+
     private function lockScheduled(string $id, int $version): DeliveryRequest
     {
-        $delivery = $this->deliveries->lockOrFail($id);
+        return $this->lockIn(DeliveryStatus::Scheduled, $id, $version);
+    }
 
-        if ($delivery->status !== DeliveryStatus::Scheduled) {
+    private function refuseUnless(DeliveryStatus $status, DeliveryRequest $delivery): void
+    {
+        if ($delivery->status !== $status) {
             throw new ApiException(
                 "This is not possible any more. The delivery is now: {$delivery->status->label()}.",
                 409,
                 errorCode: 'WRONG_STATUS',
             );
         }
+    }
+
+    private function lockIn(DeliveryStatus $status, string $id, int $version): DeliveryRequest
+    {
+        $delivery = $this->lock($id);
+        $this->refuseUnless($status, $delivery);
 
         if ($delivery->version !== $version) {
             throw $this->versionConflict();

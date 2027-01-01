@@ -1,6 +1,6 @@
 # Data and API
 
-Nothing here is built yet. The wireframes give no tables or endpoints. This design follows the Deliveries module.
+Built on 1 January 2027. This is the design from before: where it differs, the code and `docs/modules/` are right. The wireframes give no tables or endpoints. This design follows the Deliveries module.
 
 ## Tables
 

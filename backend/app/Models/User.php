@@ -4,11 +4,13 @@ namespace App\Models;
 
 use App\Domains\Authentication\Enums\UserStatus;
 use App\Domains\Authentication\Models\UserType;
+use App\Domains\Riders\Models\RiderProfile;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +70,12 @@ class User extends Authenticatable
     public function type(): BelongsTo
     {
         return $this->belongsTo(UserType::class, 'user_type', 'code');
+    }
+
+    /** @return HasOne<RiderProfile, $this> Only riders have one. */
+    public function riderProfile(): HasOne
+    {
+        return $this->hasOne(RiderProfile::class);
     }
 
     public function canUseWebPanel(): bool

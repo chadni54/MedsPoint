@@ -85,17 +85,17 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | Needs | State | For | Without it |
 | --- | --- | --- | --- |
 | Delivery requests, with the status `rider_assigned` | built | everything | |
-| Riders (`riders-module`) | not built | everything | Build it first |
-| Delivery lists (`delivery-lists-module`) | not built | the Delivery list column, 95 and 102 | Show "—" and go back to the Schedule |
-| Rider app | not built | availability, cancelling (103 to 105), Out for delivery | All riders are available. Build and test the service method for cancelling, without an endpoint, only if the user wants it now |
+| Riders (`riders-module`) | built | everything | |
+| Delivery lists (`delivery-lists-module`) | built | the Delivery list column, 95 and 102 | |
+| Rider app | not built | availability, cancelling (103 to 105), Out for delivery | All riders are available. `ScheduleService::cancelByRider()` is built and tested, without an endpoint |
 | Notifications | not built | messages to riders and patients | Leave out |
 
-**State:** nothing is built yet. Build Riders, then Delivery lists, then this module. It also finishes DEL-49 (one rider for several requests) and the rider's name on the patient record (DEL-29 and 30).
+**State:** built on 1 January 2027, SCH-01 to SCH-41, with DEL-49 and the rider's name on the patient record (DEL-29 and 30). For SCH-27 and 28 only the service method exists. SCH-42 and 43 need Notifications.
 
 List what is left out in the summary, with its SCH IDs.
 
 ## Using the schedule from another module
 
-- Riders, Delivery lists and Deliveries read who has a delivery through `AssignmentLookup`, a small class that uses no other module.
+- Riders counts and lists deliveries through `AssignmentLookup`, a small class that uses no other module's service. For one request, use `DeliveryRequest::assignment()` and `cancelledAssignment()`.
 - This module moves a request only through `DeliveryService`, which checks the status before and writes the event.
 - The rider app will call this module to cancel, and `DeliveryService` for pickup, delivery and failure.

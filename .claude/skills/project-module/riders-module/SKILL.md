@@ -36,7 +36,7 @@ Read only what the task needs.
 5. **Test** each RID ID in `backend/tests/Feature/Riders/`, using the acceptance tests in requirements.md. Run the full suite, because Authentication changes too.
 6. **Finish** with the `api-docs` skill for changed endpoints and the `laravel-api-security-audit` skill.
 
-Requirements marked "N" are proposals that need approval. Keep their numbers in `config/riders.php`, and the PIN numbers in `config/authentication.php`.
+Requirements marked "N" are proposals that need approval. Keep their numbers in `config/riders.php`. `RiderPin` has the length of the PIN.
 
 ## Rules that are easy to break
 
@@ -81,16 +81,16 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | --- | --- | --- | --- |
 | Users, permissions, `riders.manage`, `riders.reset_pin` | built | everything | |
 | `delivery_rider` user type, Sanctum tokens | built | sessions that end | |
-| `rider_profiles` table | not built, described in `auth-module` | everything | This module creates it |
-| Schedule (`schedule-module`) | not built | Deliveries today, the deliveries table, the check for open deliveries | Show 0 and "No deliveries assigned yet". Nobody can have open deliveries yet |
+| `rider_profiles` table | built | everything | |
+| Schedule (`schedule-module`) | built | Deliveries today, the deliveries table, the check for open deliveries | |
 | Rider sign in and rider app | not built | using the PIN, "Set" and "Locked", availability | Every PIN is "Temporary" and every rider is available |
 
-**State:** nothing is built yet. Build this module first, then Delivery lists, then Schedule.
+**State:** built on 1 January 2027, RID-01 to RID-35. RID-36 and 37 need the rider app. Not built: an end date for temporary PINs (B9) and a secret key in the PIN hash (B10).
 
 List what is left out in the summary, with its RID IDs.
 
 ## Using riders from another module
 
-- Schedule and Delivery lists read riders through `RiderLookup`, a small class that uses no other module. To assign, they call its `lockAssignable()`, which refuses an inactive or unavailable rider.
+- Schedule and Delivery lists read riders through `RiderLookup`, a small class that uses no other module. Its `active()` gives the riders for a page. To assign, call `lockAssignable()`, which refuses an inactive or unavailable rider.
 - This module reads deliveries only through `AssignmentLookup` of Schedule. Neither lookup may use another service, so that there is no circle.
 - The rider app is for the rider who is signed in. It takes the rider from the token, never from the request.

@@ -76,17 +76,17 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | Needs | State | For | Without it |
 | --- | --- | --- | --- |
 | Delivery requests, Packages | built | everything | |
-| Riders (`riders-module`) | not built | the Rider column and filter | Every list shows "Not assigned" |
-| Schedule (`schedule-module`) | not built | Assign rider, Reassign, the time slot, screens 95 and 102 | Every list stays Scheduled. Leave out the buttons |
-| Rider app | not built | Out for delivery, Delivered | The rules for these statuses can be built and tested |
+| Riders (`riders-module`) | built | the Rider column and filter | |
+| Schedule (`schedule-module`) | built | Assign rider, Reassign, the time slot, screens 95 and 102 | |
+| Rider app | not built | Out for delivery, Delivered | The rules for these statuses are built and tested |
 | Notifications | not built | messages to riders and patients | Leave out |
 
-**State:** nothing is built yet. Create, add, remove and the page can be built before Schedule. Build Riders first.
+**State:** built on 1 January 2027, LIST-01 to LIST-31. The history is saved and not shown.
 
 List what is left out in the summary, with its LIST IDs.
 
 ## Using delivery lists from another module
 
-- Schedule shows the list ID of each delivery. It reads the codes through `DeliveryListLookup`, a small class that uses no other module.
+- The list of a delivery is its relation `deliveryList`. There is no `DeliveryListLookup`: nobody needed more.
 - "Assign rider" on a list opens the form of Schedule with the deliveries of the list that have no rider yet. Schedule assigns deliveries, not lists.
-- This module uses `DeliveryService` to put a request in a list, and `AssignmentLookup` of Schedule for the riders and the time slot.
+- This module uses `DeliveryService` to put a request in a list. The riders come from `DeliveryRequest::assignment()`.

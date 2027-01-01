@@ -8,6 +8,8 @@ class UserType extends Model
 {
     public const ADMINISTRATOR = 'administrator';
 
+    public const DELIVERY_RIDER = 'delivery_rider';
+
     public $timestamps = false;
 
     public $incrementing = false;

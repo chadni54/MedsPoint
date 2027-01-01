@@ -91,6 +91,18 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('delivery-writes', fn (Request $request) => Limit::perMinute(config('deliveries.limits.writes_per_minute'))
             ->by($request->user()->id));
 
+        RateLimiter::for('rider-writes', fn (Request $request) => Limit::perMinute(config('riders.limits.writes_per_minute'))
+            ->by($request->user()->id));
+
+        RateLimiter::for('rider-pins', fn (Request $request) => Limit::perMinute(config('riders.limits.pin_resets_per_minute'))
+            ->by($request->user()->id));
+
+        RateLimiter::for('delivery-list-writes', fn (Request $request) => Limit::perMinute(config('delivery_lists.limits.writes_per_minute'))
+            ->by($request->user()->id));
+
+        RateLimiter::for('schedule-writes', fn (Request $request) => Limit::perMinute(config('schedule.limits.writes_per_minute'))
+            ->by($request->user()->id));
+
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinutes(
             config('authentication.reset_link.address_minutes'),
             config('authentication.reset_link.address_max_requests'),

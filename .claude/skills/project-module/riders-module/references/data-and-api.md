@@ -1,6 +1,6 @@
 # Data and API
 
-Nothing here is built yet. `rider_profiles` and two endpoints come from `auth-module`. The rest was designed for this skill and follows the Orders and Deliveries modules.
+Built on 1 January 2027. This is the design from before: where it differs, the code and `docs/modules/` are right. `rider_profiles` and two endpoints come from `auth-module`. The rest was designed for this skill and follows the Orders and Deliveries modules.
 
 ## Tables
 

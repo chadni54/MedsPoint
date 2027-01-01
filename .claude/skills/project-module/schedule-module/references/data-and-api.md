@@ -1,6 +1,6 @@
 # Data and API
 
-Nothing here is built yet. The wireframes give no tables or endpoints. This design follows the Deliveries module.
+Built on 1 January 2027. This is the design from before: where it differs, the code and `docs/modules/` are right. The wireframes give no tables or endpoints. This design follows the Deliveries module.
 
 ## Tables
 
@@ -59,7 +59,6 @@ All under `/api/v1`, with `auth:sanctum`, `staff`, `throttle:api`. Changes also 
 ```json
 {
   "deliveries": [{ "id": "uuid", "version": 3 }],
-  "delivery_date": "2026-12-28",
   "slot_from": "09:00",
   "slot_to": "13:00",
   "rider_id": "uuid"
@@ -75,10 +74,9 @@ Error codes, all 409: `WRONG_STATUS`, `VERSION_CONFLICT`. They name the request.
 **Assign**, in one transaction:
 
 1. `RiderLookup::lockAssignable($riderId)` locks the rider and checks active and available
-2. If the date changes and a whole list moves with it, lock the list
-3. Lock the requests, ordered by ID
-4. Check each one: Scheduled, its version, no current assignment, and today's date for a same-day one
-5. Save the date, slot and status through `DeliveryService`, add the assignments, write the events
+2. Lock the requests, ordered by ID
+3. Check each one: Scheduled and its version. Then that all have one date, which has not passed
+4. Save the slot and status through `DeliveryService`, add the assignments, write the events
 
 **Reassign**, in one transaction: lock the new rider, lock the request, check Rider assigned and the version, end the current assignment, add the new one, write the event. The status does not change, but raise the version.
 

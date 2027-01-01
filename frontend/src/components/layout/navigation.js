@@ -1,4 +1,4 @@
-import { ArchiveBoxIcon, BeakerIcon, BellIcon, BuildingOffice2Icon, ClipboardDocumentListIcon, CubeIcon, EnvelopeIcon, Squares2X2Icon, TruckIcon, UserCircleIcon, UsersIcon } from '@heroicons/vue/24/outline';
+import { ArchiveBoxIcon, BeakerIcon, BellIcon, BuildingOffice2Icon, CalendarDaysIcon, ClipboardDocumentListIcon, CubeIcon, EnvelopeIcon, IdentificationIcon, QueueListIcon, Squares2X2Icon, TruckIcon, UserCircleIcon, UsersIcon } from '@heroicons/vue/24/outline';
 
 // Add a module here when its pages exist. Groups without a visible page are not shown.
 export const navigation = [
@@ -27,6 +27,12 @@ export const navigation = [
     items: [
       { label: 'Delivery requests', route: 'deliveries', icon: TruckIcon, permission: 'deliveries.view' },
       { label: 'Packages', route: 'packages', icon: CubeIcon, permission: 'packages.view' },
+      { label: 'Delivery lists', route: 'delivery-lists', icon: QueueListIcon, permission: 'deliveries.view' },
+      { label: 'Schedule', route: 'schedule', icon: CalendarDaysIcon, permission: 'deliveries.view' },
     ],
+  },
+  {
+    title: 'Manage',
+    items: [{ label: 'Riders', route: 'riders', icon: IdentificationIcon, permission: 'riders.manage' }],
   },
 ];
