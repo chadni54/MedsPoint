@@ -20,11 +20,13 @@ The numbers used here come from `backend/config/deliveries.php`.
 | --- | --- | --- |
 | `scheduled` | Created, without a rider. It can be edited or cancelled | yes |
 | `rider_assigned` | It has a rider. Set by [Schedule](Schedule.md) | yes |
-| `out_for_delivery` | Set by a later module | yes |
-| `delivered`, `delivered_to_neighbour`, `failed`, `returned` | Set by later modules | no |
+| `out_for_delivery` | Set by the rider app, which is not built yet | yes |
+| `delivered`, `delivered_to_neighbour` | Set by the rider app | no |
+| `failed` | Set by [Failed deliveries](FailedDeliveries.md) | no |
+| `returned` | Set by [Returns](Returns.md) | no |
 | `cancelled` | Stopped by staff | no |
 
-One order has at most one open request. After a failed or cancelled one, it can get a new request.
+One order has at most one open request. After a cancelled one, it can get a new request. A failed one is [rescheduled](FailedDeliveries.md) and keeps its DR number.
 
 "Saved request" below means:
 
@@ -170,7 +172,8 @@ Returns one request with its history.
 ```
 
 - `event` is `created`, `edited`, `cancelled`, `listed`, `unlisted`, `rider_assigned`, `reassigned`, `rider_cancelled` or `unassigned`.
-- `assignments` has every rider, oldest first. The last one has the delivery while its `ended_at` is `null`. `end_kind` is `reassigned`, `rider_cancelled` or `date_changed`.
+- `assignments` has every rider, oldest first. The last one has the delivery while its `ended_at` is `null`. `end_kind` is `reassigned`, `rider_cancelled`, `date_changed` or `rescheduled`.
+- `failures` has every failed attempt, oldest first: `id`, `reason` and `attempted_at`.
 - `next_reminder_on` is `null` without a reminder, or without `reminders.view`.
 
 **Errors:** `401`, `403`, `404`.
@@ -219,7 +222,7 @@ Returns what staff can choose from on the form of one patient. The ID of a linke
 }
 ```
 
-- `orders`: with a package, `packed` or back after a failed delivery, and without an open request.
+- `orders`: with a package, `packed`, and without an open request.
 - `medicines` is empty for people without `orders.view`.
 - `has_orders` is `true` when the patient has any order, also one that is not packed.
 - `dates`: the first and last date that are accepted, and the proposal for a normal delivery.
@@ -235,7 +238,7 @@ Creates a request for a packed order. A linked record saves on its main record.
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
 | `patient_id` | string | yes | uuid of an active patient |
-| `order_id` | string | yes | uuid. An order of this patient that is `packed` or `failed`, with a package and without an open request |
+| `order_id` | string | yes | uuid. An order of this patient that is `packed`, with a package and without an open request |
 | `address` | string | yes | max 250. It does not change the patient |
 | `postcode` | string | yes | a UK postcode |
 | `delivery_type` | string | yes | `normal` or `same_day` |

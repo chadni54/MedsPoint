@@ -74,12 +74,12 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | Needs | State | For | Without it |
 | --- | --- | --- | --- |
 | Packages, Delivery requests, Schedule | built | everything | |
-| Failed deliveries (`failed-deliveries-module`) | not built | a return starts there | Nothing. Build them together |
+| Failed deliveries (`failed-deliveries-module`) | built | a return starts there | |
 | Rider app | not built | "Brought back" and the rider's comment | Staff confirm without them (RET-15). Service method, tested, without an endpoint |
 
 Nothing sets Out for delivery yet, so no delivery can fail and no package can return. See open point A1 of `failed-deliveries-module`.
 
-**State:** nothing is built.
+**State:** built on 1 January 2027, RET-01 to RET-26, backend and website. Where it is: `backend/app/Domains/Returns/`, `frontend/src/modules/returns/`, `docs/modules/Returns.md`.
 
 List what is left out in the summary, with its RET IDs.
 

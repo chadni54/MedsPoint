@@ -11,7 +11,9 @@ use App\Domains\Deliveries\Repositories\DeliveryEventRepository;
 use App\Domains\Deliveries\Repositories\DeliveryRepository;
 use App\Domains\Deliveries\Support\DeliveryFilters;
 use App\Domains\Deliveries\Support\DeliveryForm;
+use App\Domains\Orders\Enums\OrderStatus;
 use App\Domains\Orders\Models\Order;
+use App\Domains\Orders\Services\DeliveryProgressService;
 use App\Domains\Orders\Services\OrderLookup;
 use App\Domains\Packages\Services\PackageLookup;
 use App\Domains\Patients\Models\Patient;
@@ -38,6 +40,7 @@ class DeliveryService
         private readonly PatientService $patients,
         private readonly OrderLookup $orders,
         private readonly PackageLookup $packages,
+        private readonly DeliveryProgressService $progress,
     ) {}
 
     /** @return LengthAwarePaginator<int, DeliveryRequest> */
@@ -139,7 +142,15 @@ class DeliveryService
     {
         return DB::transaction(function () use ($id, $version, $input, $user): DeliveryRequest {
             $delivery = $this->lockScheduled($id, $version);
-            $delivery->forceFill($this->fields($input));
+            $fields = $this->fields($input);
+
+            // A same-day delivery that failed and was rescheduled keeps its later date.
+            if ($delivery->delivery_type === DeliveryType::SameDay && $fields['delivery_type'] === DeliveryType::SameDay->value
+                && $delivery->delivery_date > UkDate::today()) {
+                unset($fields['delivery_date']);
+            }
+
+            $delivery->forceFill($fields);
 
             // Otherwise a changed address of the patient would look like a change here.
             if ($delivery->isDirty(['address', 'postcode'])) {
@@ -258,6 +269,94 @@ class DeliveryService
         $this->refuseUnless(DeliveryStatus::RiderAssigned, $delivery);
         $this->moveTo(DeliveryStatus::Scheduled, $delivery);
         $this->events->record($delivery, DeliveryEventType::RiderCancelled, $rider, ['assignment_id' => $assignmentId]);
+    }
+
+    /** @return Collection<int, DeliveryRequest> */
+    public function outForDelivery(int $limit): Collection
+    {
+        return $this->deliveries->outForDelivery($limit);
+    }
+
+    /**
+     * For a step that moves the request and its order. The order is locked first, as everywhere.
+     *
+     * @param  ?int  $version  The version the person saw. Null when a rider does it.
+     */
+    public function lockWithOrder(string $id, ?int $version): DeliveryRequest
+    {
+        // The order of a request never changes, so it can be read before the lock.
+        $order = $this->progress->lock($this->deliveries->orderIdOrFail($id));
+        $delivery = $this->lock($id);
+
+        if ($version !== null && $delivery->version !== $version) {
+            throw $this->versionConflict();
+        }
+
+        return $delivery->setRelation('order', $order);
+    }
+
+    /** @param DeliveryRequest $delivery From lockWithOrder(), as in the steps below. */
+    public function refuseUnlessOut(DeliveryRequest $delivery): void
+    {
+        $this->refuseUnless(DeliveryStatus::OutForDelivery, $delivery);
+    }
+
+    /** The assignment stays: the rider still has the package. */
+    public function failed(DeliveryRequest $delivery, string $failureId, User $user): void
+    {
+        $this->refuseUnlessOut($delivery);
+        $this->moveTo(DeliveryStatus::Failed, $delivery);
+        $this->events->record($delivery, DeliveryEventType::Failed, $user, ['failure_id' => $failureId]);
+        $this->progress->failed($delivery->order, $delivery->request_code, $user);
+    }
+
+    /**
+     * The same request goes out again. Its type stays, also for a same-day delivery with a later date.
+     *
+     * @param  array<string, mixed>  $fields  The new date, slot, address, postcode and note.
+     */
+    public function rescheduled(DeliveryRequest $delivery, array $fields, string $failureId, string $assignmentId, User $user): void
+    {
+        if (! in_array($delivery->status, [DeliveryStatus::Failed, DeliveryStatus::Returned], true)) {
+            $this->refuseUnless(DeliveryStatus::Failed, $delivery);
+        }
+
+        $details = [
+            'failure_id' => $failureId,
+            'assignment_id' => $assignmentId,
+            'delivery_date' => [$delivery->delivery_date, $fields['delivery_date']],
+        ];
+        $address = Arr::only($fields, ['address', 'postcode']);
+
+        if (Arr::only($delivery->getAttributes(), ['address', 'postcode']) != $address) {
+            $fields['patient_address_id'] = $this->savedAddressId($delivery->currentPatient(), $address);
+        }
+
+        $this->moveTo(DeliveryStatus::RiderAssigned, $delivery, [...$fields, 'delivery_list_id' => null]);
+        $this->events->record($delivery, DeliveryEventType::Rescheduled, $user, $details);
+        $this->progress->packedAgain($delivery->order, $delivery->request_code, $user);
+    }
+
+    /** It stays failed until staff have the package. */
+    public function returnStarted(DeliveryRequest $delivery, string $returnId, User $user): void
+    {
+        $this->refuseUnless(DeliveryStatus::Failed, $delivery);
+        $this->save($delivery);
+        $this->events->record($delivery, DeliveryEventType::ReturnStarted, $user, ['return_id' => $returnId]);
+    }
+
+    public function broughtBack(DeliveryRequest $delivery, string $returnId, User $rider): void
+    {
+        $this->refuseUnless(DeliveryStatus::Failed, $delivery);
+        $this->events->record($delivery, DeliveryEventType::BroughtBack, $rider, ['return_id' => $returnId]);
+    }
+
+    /** The order stays failed until the delivery is rescheduled: the patient does not have the medicine. */
+    public function returned(DeliveryRequest $delivery, string $returnId, User $user): void
+    {
+        $this->refuseUnless(DeliveryStatus::Failed, $delivery);
+        $this->moveTo(DeliveryStatus::Returned, $delivery);
+        $this->events->record($delivery, DeliveryEventType::Returned, $user, ['return_id' => $returnId]);
     }
 
     /**
@@ -384,6 +483,7 @@ class DeliveryService
 
         return match (true) {
             $open !== null => ['order_id' => $this->alreadyOpen($open)],
+            $order->status === OrderStatus::Failed => ['order_id' => $this->alreadyFailed($order)],
             $order->status->isReadyForDelivery() && $this->packages->existsForOrder($order->id) => [],
             default => ['order_id' => 'Pack this order before you create a delivery request.'],
         };
@@ -392,6 +492,14 @@ class DeliveryService
     private function alreadyOpen(DeliveryRequest $delivery): string
     {
         return "This order already has an open delivery request: {$delivery->request_code}.";
+    }
+
+    /** A second request would send a second rider for one package. */
+    private function alreadyFailed(Order $order): string
+    {
+        $code = $this->deliveries->newestForOrders([$order->id])->first()?->request_code;
+
+        return "This order has a failed delivery: {$code}. Reschedule that one.";
     }
 
     /** @return ?list<string> */

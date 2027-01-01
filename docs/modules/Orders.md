@@ -18,7 +18,7 @@ The numbers used here come from `backend/config/orders.php`.
 | `received` | Entered, not started | edit, start dispensing |
 | `dispensing` | Staff check the medicines. After Finish, `dispensed_at` is set and the status stays the same until the order is packed | check, finish, [pack](Packages.md) |
 | `packed` | In a [package](Packages.md) with a barcode, ready for delivery | create a [delivery request](Deliveries.md). The order stays `packed` until a rider leaves |
-| `out_for_delivery`, `delivered`, `failed` | Set by the modules for riders, which are not built yet | |
+| `out_for_delivery`, `delivered`, `failed` | `failed` is set by [Failed deliveries](FailedDeliveries.md), which also sets `packed` again. The rider app will set the others | |
 
 "Saved order" below means the following. `is_short` is `true` when there is not enough stock for the order.
 

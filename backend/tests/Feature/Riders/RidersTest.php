@@ -204,7 +204,11 @@ class RidersTest extends ScheduleTestCase
         $this->assertSame(['Leila Hassan', UserStatus::Active], [$rider->refresh()->full_name, $rider->status]);
         $this->browser->get(self::RIDERS."/{$rider->id}")->assertJsonPath('data.rider.open_deliveries', 1);
 
+        // The rider still has the package.
         $this->moveTo($delivery, 'failed');
+        $this->actOn($rider, 'deactivate', ['version' => 1])->assertConflict()->assertJsonPath('code', 'OPEN_DELIVERIES');
+
+        $this->moveTo($delivery, 'returned');
         $this->actOn($rider, 'deactivate', ['version' => 1])->assertOk()->assertJsonPath('message', 'Leila Hassan is inactive')
             ->assertJsonPath('data.temporary_pin', null);
         $this->assertSame(UserStatus::Inactive, $rider->refresh()->status);

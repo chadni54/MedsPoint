@@ -8,4 +8,6 @@ enum AssignmentEnd: string
     case Reassigned = 'reassigned';
     case RiderCancelled = 'rider_cancelled';
     case DateChanged = 'date_changed';
+    /** The delivery failed, and staff planned it again. */
+    case Rescheduled = 'rescheduled';
 }

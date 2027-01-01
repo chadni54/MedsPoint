@@ -1,0 +1,17 @@
+<?php
+
+// Most of these numbers still need client approval, so change them only here.
+return [
+
+    'list' => [
+        'per_page' => 25,
+        // The date filter starts here. It works on the delivery date.
+        'days' => 30,
+        'days_choices' => [7, 30, 90, 365],
+    ],
+
+    'search' => [
+        'max_length' => 120,
+    ],
+
+];

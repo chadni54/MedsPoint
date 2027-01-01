@@ -58,6 +58,15 @@ class AssignmentRepository
             ->count();
     }
 
+    /** The assignment stays current until the delivery is rescheduled, and the request is failed until the return is confirmed. */
+    public function failedCount(string $riderId): int
+    {
+        return DeliveryRequest::query()
+            ->where('status', DeliveryStatus::Failed)
+            ->whereIn('id', $this->currentRequestIds($riderId))
+            ->count();
+    }
+
     /**
      * @param  ?list<string>  $riderIds  Null for every rider.
      * @return array<string, array{count: int, from: ?string, to: ?string}> By rider ID.

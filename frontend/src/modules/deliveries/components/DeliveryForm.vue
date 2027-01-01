@@ -77,7 +77,7 @@
         </div>
         <FieldError :message="errors.delivery_type?.[0]" />
       </div>
-      <FormInput v-if="isSameDay" key="today" :model-value="choices.dates.first" label="Delivery date *" type="date" disabled />
+      <FormInput v-if="isSameDay" key="today" :model-value="sameDayDate" label="Delivery date *" type="date" disabled />
       <FormInput v-else key="date" v-model="form.delivery_date" label="Delivery date *" type="date" :min="choices.dates.first" :max="choices.dates.last" :error="errors.delivery_date?.[0]" />
 
       <FormInput v-model="form.neighbour_name" label="Neighbour name" autocomplete="off" maxlength="120" placeholder="If not at home (optional)" :error="errors.neighbour_name?.[0]" />
@@ -153,6 +153,8 @@ const form = reactive({
 });
 const { allowLeaving } = useUnsavedChanges(form);
 
+// After a failed delivery it can have a later date, and keeps it.
+const sameDayDate = props.delivery?.delivery_type === 'same_day' && props.delivery.delivery_date > dates.first ? props.delivery.delivery_date : dates.first;
 const isSameDay = computed(() => form.delivery_type === 'same_day');
 const hasNoAddress = computed(() => !props.delivery && addresses.length === 0);
 const isAddressMissing = computed(() => hasNoAddress.value && !(form.address.trim() && form.postcode.trim()));

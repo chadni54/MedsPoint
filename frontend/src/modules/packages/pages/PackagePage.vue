@@ -88,9 +88,9 @@ const authStore = useAuthStore();
 const { item, loadError, load } = usePackage(() => props.id);
 const isChanging = ref(false);
 
-// A failed delivery can be tried again with a new request.
+// A failed delivery is rescheduled and not created again.
 const canCreate = computed(
-  () => authStore.can('deliveries.edit') && ['ready', 'failed'].includes(item.value.status) && !(item.value.delivery && isOpen(item.value.delivery)),
+  () => authStore.can('deliveries.edit') && item.value.status === 'ready' && !(item.value.delivery && isOpen(item.value.delivery)),
 );
 const barcodeChanges = computed(() => item.value.events.filter(({ event }) => event === 'barcode_changed'));
 
@@ -109,6 +109,7 @@ const steps = computed(() => {
 });
 
 function deliveryStep(status, delivery) {
+  if (delivery?.status === 'returned') return { title: DELIVERY_STATUSES.returned, state: 'failed', text: `${delivery.request_code}. Reschedule it from Returns.` };
   if (status === 'failed') return { title: 'Delivery failed', state: 'failed', text: delivery?.request_code ?? '' };
   if (!delivery) return { title: 'Delivery', state: status === 'ready' ? 'open' : 'done', text: status === 'ready' ? 'Create the delivery request' : '' };
 

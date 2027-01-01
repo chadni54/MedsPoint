@@ -1,6 +1,6 @@
 # Data and API
 
-A design, not built. The wireframes give no tables or endpoints. It follows the Deliveries and Schedule modules. Check the code facts again before building.
+This was the design. It was built on 1 January 2027, and the exact fields are in `docs/modules/FailedDeliveries.md`. Different from the design: the attempt also keeps the `address` and `postcode`, rescheduling also takes `address`, `postcode` and `note` (B6), and the time of pickup is `status_changed_at` of the request.
 
 ## Table `delivery_failures`
 

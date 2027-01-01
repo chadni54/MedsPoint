@@ -11,4 +11,6 @@ enum OrderEventType: string
     case Packed = 'packed';
     /** The package got another label. */
     case BarcodeChanged = 'barcode_changed';
+    case DeliveryFailed = 'delivery_failed';
+    case DeliveryRescheduled = 'delivery_rescheduled';
 }

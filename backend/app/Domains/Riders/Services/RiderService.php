@@ -238,6 +238,18 @@ class RiderService
                 errorCode: 'OPEN_DELIVERIES',
             );
         }
+
+        $packages = $this->assignments->packagesNotBack($rider->id);
+
+        if ($packages > 0) {
+            throw new ApiException(
+                $packages === 1
+                    ? '1 package of a failed delivery is still with this rider. Reschedule it or confirm its return first.'
+                    : "{$packages} packages of failed deliveries are still with this rider. Reschedule them or confirm their return first.",
+                409,
+                errorCode: 'OPEN_DELIVERIES',
+            );
+        }
     }
 
     /**

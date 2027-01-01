@@ -97,7 +97,7 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | Permissions, Medicines | built | everything |
 | Orders: taking stock at Finish | built | INV-09, consumption |
 | Scheduler and mail | built, no mail account tried | only for alerts by email (open point C3) |
-| Returns | not built | stock that comes back. Never put it back automatically |
+| Returns | built, without a change of stock | stock that comes back. Never put it back automatically |
 | Suppliers, purchase orders | not planned | stock "on its way" cannot be subtracted from the suggestion. Tell the user |
 | Dashboard | no widgets yet | alert count there: leave out |
 

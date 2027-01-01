@@ -9,7 +9,7 @@ A delivery request says that one packed order goes to one address on one date. S
 
 **In scope:** the Delivery requests page with search and filters, create, view, edit and cancel a request, its history, and its places on the patient record and the order page.
 
-**Out of scope:** Packages and barcodes, Delivery lists, Schedule, Riders and assigning them, Failed deliveries, Returns, Delivery history, the rider app, messages to patients and their secure link. Each has its own item in the sidebar and is not built.
+**Out of scope:** Packages and barcodes, Delivery lists, Schedule, Riders and assigning them, Failed deliveries, Returns, Delivery history, the rider app, messages to patients and their secure link. Each is another module.
 
 ## Sources
 
@@ -44,7 +44,7 @@ Requirements marked "N" are proposals that need approval. Keep their numbers, su
 
 **Creating a request**
 - Lock the order first, then check its status and save the request, in one transaction. Two staff can create a request for the same order at the same moment.
-- One order has one open request. A unique index on a generated column decides this, and its error becomes the friendly message. A plain unique index on `order_id` is wrong: after a failed delivery the same order gets a new request (DR-2866 and DR-2871 on screen 16 are both ORD-1121).
+- One order has one open request. A unique index on a generated column decides this, and its error becomes the friendly message. A plain unique index on `order_id` is wrong: after a cancelled request the same order gets a new one. A failed request is rescheduled and keeps its number (`failed-deliveries-module` B1).
 - One patient may have several open requests, for different orders. Show the warning of screen 33 and do not refuse.
 - The order must belong to this patient or a linked record. The address is sent as text and goes to this request only.
 - Call `PatientService::forNewWork()`. It refuses an inactive patient and returns the main record.
@@ -90,7 +90,8 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | Orders | built, up to Packed | everything | |
 | Packages (`packages-module`) | built | package ID, "Package ready" | |
 | Riders, Delivery lists, Schedule | built on 1 January 2027 | `rider_assigned`, the rider's name, time slot, "Assign rider" and the checkboxes of 76a | |
-| Rider app, Failed deliveries, Returns | not built | the later statuses, proof | Do not add buttons that set Delivered or Failed by hand without asking (open point B6) |
+| Failed deliveries, Returns | built | Failed, Returned | |
+| Rider app | not built | Out for delivery, Delivered, proof | Do not add buttons that set Delivered or Failed by hand without asking (open point B6) |
 | Notifications | not built | "Delivery booked" and its link | Leave out |
 | Reminders | built | counting from the delivery date, REM-05 | Keep `CountFrom::Delivery` off until something sets Delivered |
 

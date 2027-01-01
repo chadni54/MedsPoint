@@ -84,7 +84,7 @@ Every response has the same shape:
 
 ## Building on the Riders, Delivery lists and Schedule modules
 
-- **Lock order everywhere:** rider, then order, then delivery list, then delivery requests by ID. In `RiderRepository::lock()` nothing may be read before the lock.
+- **Lock order everywhere:** rider, then order, then delivery list, then delivery requests by ID, then the failed attempt and its return. In `RiderRepository::lock()` nothing may be read before the lock.
 - A rider is a user with a row in `rider_profiles`. Start every query from `RiderRepository::riders()`: people who manage riders may not reach staff accounts.
 - A temporary PIN is only in the answer that makes it. Never log it, save it, or add it to `RiderResource`.
 - Schedule and Riders need each other. To avoid a circle, Riders uses only `AssignmentLookup`, and Schedule only `RiderLookup`. Neither lookup may use another service.
@@ -92,6 +92,16 @@ Every response has the same shape:
 - Load `DeliveryRequest::ROW` before `DeliveryListResource`, or each row needs its own queries.
 - The status, riders and time slots of a delivery list are worked out from its requests. `DeliveryListStatus::of()` and `DeliveryListRepository::withStatus()` have the same rule.
 - **For the rider app:** `ScheduleService::cancelByRider()` exists and is tested, but has no endpoint yet. Sign in must refuse a locked PIN, count wrong ones in `failed_login_count`, and ask for a new PIN while `must_change_pin` is true.
+
+## Building on the Failed deliveries, Returns and Delivery history modules
+
+- A failed delivery keeps its request and DR number. Each attempt is a row in `delivery_failures`, with copies of what rescheduling changes.
+- "Needs review", "Returning" and "Rescheduled" are not saved. `FailureStatus::of()` and `FailureStatus::SQL` have the same rule.
+- The assignment stays current after a failure: the rider still has the package. Only rescheduling ends it.
+- Failed deliveries uses `ReturnService`. Returns reads the attempt through the model `DeliveryFailure`, never through a service.
+- Orders: `DeliveryProgressService` sets `failed`, and `packed` again. Add the steps of the rider app there, and in `DeliveryService`. While a request is out, `status_changed_at` is the time of pickup.
+- A new `DeliveryEventType` needs a line in `DeliveryTimeline`, and labels in `deliveries/labels.js` and `delivery-history/labels.js`.
+- **For the rider app:** `FailedDeliveryService::recordByRider()` and `ReturnService::broughtBack()` exist and are tested, but have no endpoint yet.
 
 ## Authentication
 

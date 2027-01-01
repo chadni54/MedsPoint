@@ -5,6 +5,7 @@ namespace App\Domains\Deliveries\Models;
 use App\Domains\Deliveries\Enums\DeliveryStatus;
 use App\Domains\Deliveries\Enums\DeliveryType;
 use App\Domains\DeliveryLists\Models\DeliveryList;
+use App\Domains\FailedDeliveries\Models\DeliveryFailure;
 use App\Domains\Orders\Models\Order;
 use App\Domains\Packages\Models\Package;
 use App\Domains\Patients\Models\Patient;
@@ -86,6 +87,12 @@ class DeliveryRequest extends Model
     public function newestAssignment(): HasOne
     {
         return $this->hasOne(DeliveryAssignment::class)->ofMany(['assigned_at' => 'max', 'id' => 'max']);
+    }
+
+    /** @return HasMany<DeliveryFailure, $this> Every failed attempt, oldest first. */
+    public function failures(): HasMany
+    {
+        return $this->hasMany(DeliveryFailure::class)->orderBy('attempted_at')->orderBy('created_at');
     }
 
     /** @return HasMany<DeliveryRequestEvent, $this> Oldest first. */

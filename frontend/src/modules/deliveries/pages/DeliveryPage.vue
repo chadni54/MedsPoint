@@ -12,10 +12,11 @@
         <p class="mt-1 text-sm text-slate-600">{{ delivery.patient.full_name }} · created on {{ formatDateTime(delivery.created_at).replace(' ', ' at ') }}</p>
       </div>
       <div class="flex flex-wrap gap-3">
+        <RouterLink v-if="lastFailure" :to="{ name: 'failed-delivery', params: { id: lastFailure.id } }" class="btn-outline">View failed delivery</RouterLink>
         <template v-if="authStore.can('deliveries.edit')">
           <button v-if="isScheduled" type="button" class="btn-outline" @click="isCancelling = true">Cancel request</button>
           <RouterLink v-if="isScheduled" :to="{ name: 'delivery-edit', params: { id: delivery.id } }" class="btn-outline">Edit request</RouterLink>
-          <RouterLink v-else-if="hasRider && delivery.delivery_type === 'normal'" :to="{ name: 'delivery-edit', params: { id: delivery.id } }" class="btn-outline">Change date</RouterLink>
+          <RouterLink v-else-if="canChangeDate(delivery)" :to="{ name: 'delivery-edit', params: { id: delivery.id } }" class="btn-outline">Change date</RouterLink>
         </template>
         <template v-if="authStore.can('deliveries.assign')">
           <RouterLink v-if="isScheduled && !delivery.has_passed" :to="{ name: 'schedule-assign', query: { delivery: delivery.id } }" class="btn-primary">Assign rider</RouterLink>
@@ -117,11 +118,11 @@ import { useAuthStore } from '@/modules/authentication/stores/auth';
 import CancelDialog from '@/modules/deliveries/components/CancelDialog.vue';
 import DeliveryStatus from '@/modules/deliveries/components/DeliveryStatus.vue';
 import { useDelivery } from '@/modules/deliveries/composables';
-import { EVENTS, FIELDS, TYPES, TYPE_HINTS, cancellationOf, progressOf, riderOf, slotText } from '@/modules/deliveries/labels';
+import { EVENTS, FIELDS, TYPES, TYPE_HINTS, canChangeDate, cancellationOf, progressOf, riderOf, slotText } from '@/modules/deliveries/labels';
 import { addressLine } from '@/modules/patients/labels';
 import { formatDate, formatDateTime, formatMobile, formatNhsNumber } from '@/utils/format';
 
-const ENDS = { reassigned: 'Moved to another rider', rider_cancelled: 'Cancelled by the rider', date_changed: 'Date changed' };
+const ENDS = { reassigned: 'Moved to another rider', rider_cancelled: 'Cancelled by the rider', date_changed: 'Date changed', rescheduled: 'Delivery failed, rescheduled' };
 
 const props = defineProps({ id: { type: String, required: true } });
 
@@ -131,6 +132,7 @@ const isCancelling = ref(false);
 
 const isScheduled = computed(() => delivery.value.status === 'scheduled');
 const hasRider = computed(() => delivery.value.status === 'rider_assigned');
+const lastFailure = computed(() => delivery.value.failures.at(-1));
 const cancellation = computed(() => cancellationOf(delivery.value));
 const steps = computed(() => progressOf(delivery.value));
 const rows = computed(() => {

@@ -2,7 +2,7 @@
 
 namespace App\Domains\Deliveries\Enums;
 
-/** Only DeliveryService sets a status. The later modules for the rider app and returns need the ones after "rider assigned". */
+/** Only DeliveryService sets a status. Only the rider app, which is not built, will set the three after "rider assigned". */
 enum DeliveryStatus: string
 {
     case Scheduled = 'scheduled';

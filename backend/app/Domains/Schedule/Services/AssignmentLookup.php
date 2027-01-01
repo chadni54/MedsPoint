@@ -17,6 +17,12 @@ class AssignmentLookup
         return $this->assignments->openCount($riderId);
     }
 
+    /** Packages of failed deliveries that are not back at the pharmacy, as far as Medspoint knows. */
+    public function packagesNotBack(string $riderId): int
+    {
+        return $this->assignments->failedCount($riderId);
+    }
+
     /**
      * @param  list<string>  $riderIds
      * @return array<string, array{count: int, from: ?string, to: ?string}> Riders without any are left out.

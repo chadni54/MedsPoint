@@ -4,6 +4,7 @@ namespace App\Domains\Deliveries\Resources;
 
 use App\Domains\Deliveries\Models\DeliveryRequest;
 use App\Domains\Deliveries\Models\DeliveryRequestEvent;
+use App\Domains\FailedDeliveries\Models\DeliveryFailure;
 use App\Domains\Orders\Enums\OrderEventType;
 use App\Domains\Patients\Support\NhsNumber;
 use App\Domains\Riders\Resources\RiderSummaryResource;
@@ -59,6 +60,11 @@ class DeliveryResource extends JsonResource
                 'end_kind' => $assignment->end_kind?->value,
                 'end_reason' => $assignment->end_reason,
                 'ended_by' => $assignment->endedBy?->full_name,
+            ]),
+            'failures' => $this->failures->map(fn (DeliveryFailure $failure) => [
+                'id' => $failure->id,
+                'reason' => $failure->reason->value,
+                'attempted_at' => $failure->attempted_at->toIso8601String(),
             ]),
             'neighbour_name' => $this->neighbour_name,
             'neighbour_door' => $this->neighbour_door,

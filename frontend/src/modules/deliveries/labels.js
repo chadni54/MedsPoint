@@ -31,6 +31,14 @@ export const EVENTS = {
   reassigned: 'Moved to another rider',
   rider_cancelled: 'Cancelled by the rider',
   unassigned: 'Date changed, rider removed',
+  out_for_delivery: 'Out for delivery',
+  delivered: 'Delivered',
+  delivered_to_neighbour: 'Delivered to neighbour',
+  failed: 'Failed',
+  rescheduled: 'Rescheduled',
+  return_started: 'Returning to pharmacy',
+  brought_back: 'Brought back by the rider',
+  returned: 'Returned to pharmacy',
 };
 export const FIELDS = {
   delivery_type: 'delivery type',
@@ -44,6 +52,10 @@ export const FIELDS = {
 
 // The one that is furthest comes last.
 const OPEN = ['scheduled', 'rider_assigned', 'out_for_delivery'];
+/** With a rider, only the date can change. Same day is always today, except after a failed delivery. */
+export const canChangeDate = (delivery) =>
+  delivery.status === 'rider_assigned' && (delivery.delivery_type === 'normal' || delivery.failures.length > 0);
+
 export const isOpen = ({ status }) => OPEN.includes(status);
 
 /** DEL-31: the delivery that is furthest along, then the one with the earliest date. */

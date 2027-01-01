@@ -120,15 +120,16 @@ class CreateDeliveryTest extends DeliveriesTestCase
         }
     }
 
-    public function test_a_failed_delivery_can_be_followed_by_a_new_request(): void
+    public function test_a_failed_delivery_is_rescheduled_and_gets_no_second_request(): void
     {
         $order = $this->orderIn('packed');
         $this->moveTo($this->newDelivery($order), 'failed');
         $order->forceFill(['status' => 'failed'])->save();
 
-        $this->newDelivery($order);
+        $this->send($this->deliveryForm($order))->assertUnprocessable()
+            ->assertJsonPath('errors.order_id.0', 'This order has a failed delivery: DR-1001. Reschedule that one.');
 
-        $this->assertSame(['DR-1002', 'DR-1001'], $this->found(['order_id' => $order->id]));
+        $this->assertSame(['DR-1001'], $this->found(['order_id' => $order->id]));
     }
 
     public function test_a_patient_can_have_two_open_requests_for_two_orders(): void

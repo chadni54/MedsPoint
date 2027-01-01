@@ -110,7 +110,7 @@ Moves a `rider_assigned` delivery to another date. It loses its rider, time slot
 | Field | Type | Required | Rules |
 | --- | --- | --- | --- |
 | `version` | integer | yes | the `version` that was read |
-| `delivery_date` | string | yes | another date, from today to 60 days ahead. Not for a same-day delivery |
+| `delivery_date` | string | yes | another date, from today to 60 days ahead. Not for a same-day delivery, unless it failed before |
 
 **Response `200`:** `message` "DR-1001 has a new date. Assign a rider again", and the saved delivery in `data.delivery`.
 

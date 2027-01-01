@@ -42,7 +42,7 @@ Requirements marked "N" are proposals that need approval. Keep their numbers in 
 **One request, several attempts**
 - Rescheduling keeps the same delivery request and the same DR number (110, 112, 126). It does not create a new one. This changes point B5 of `delivery-requests-module`.
 - Each failed attempt is its own row in `delivery_failures`, and is never changed into the next one. Save the delivery date, time slot and assignment of the attempt there: rescheduling overwrites the date and slot on the request.
-- While a failed order has a request that can be rescheduled, staff must not create a second request for it. Today `OrderStatus::isReadyForDelivery()` allows that for `failed`. Close it in the same change that first sets Failed, or one package gets two deliveries.
+- While a failed order has a request that can be rescheduled, staff must not create a second request for it. `OrderStatus::isReadyForDelivery()` allowed that for `failed`. This is closed since 1 January 2027: keep it so, or one package gets two deliveries.
 
 **Statuses**
 - "Needs review", "Rescheduled" and "Returning" are not statuses of the request. They are worked out from the attempt and its return, in one place, in SQL for the tabs and in PHP for the page. Test that both agree.
@@ -63,7 +63,7 @@ Requirements marked "N" are proposals that need approval. Keep their numbers in 
 - It leaves its delivery list, because its date changes.
 
 **Riders**
-- After a failure, the rider still has the package. Such a rider must not become inactive until the package is back or handed over. `AssignmentLookup::openCount()` counts only open requests, and a failed one is not open.
+- After a failure, the rider still has the package. Such a rider must not become inactive until the package is back or handed over. `AssignmentLookup::openCount()` counts only open requests, so `RiderService` also asks `packagesNotBack()`.
 - Do not end the assignment when the delivery fails. Schedule counts it for that day (SCH-04), and it says who has the package.
 
 **Medicines**
@@ -85,12 +85,17 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | Needs | State | For | Without it |
 | --- | --- | --- | --- |
 | Delivery requests, Packages, Riders, Schedule | built | everything | |
-| Something that sets Out for delivery | **not built** | recording a failure, and so everything after it | The pages work and stay empty. On 1 January 2027 the user chose that staff do not set this by hand (`delivery-requests-module` B6). **Ask the user first** (open point A1) |
-| Returns (`returns-module`) | not built | Return to pharmacy, the Returning tab | Build them together |
+| Something that sets Out for delivery | **not built** | recording a failure, and so everything after it | The pages work and stay empty. On 1 January 2027 the user chose that staff do not set this by hand (`delivery-requests-module` B6). See open point A1 |
+| Returns (`returns-module`) | built | Return to pharmacy, the Returning tab | Build them together |
 | Rider app | not built | riders record the failure | Service method, tested, without an endpoint |
 | Notifications | not built | messages to riders and patients | Leave out |
 
-**State:** nothing is built.
+**State:** built on 1 January 2027, FAIL-01 to FAIL-40, backend and website. FAIL-41 waits for Notifications. The reason on the order page (OR-47) is not built. Where it is:
+
+- `backend/app/Domains/FailedDeliveries/`: `FailedDeliveryService`, and `FailureStatus` for the badges
+- `DeliveryService` and `DeliveryProgressService` (Orders) for the statuses, `ScheduleService::startAgain()` for the rider
+- `frontend/src/modules/failed-deliveries/`, with `FilteredList.vue` and `RiderTable.vue`, which other pages share
+- Endpoints: `docs/modules/FailedDeliveries.md`
 
 List what is left out in the summary, with its FAIL IDs.
 

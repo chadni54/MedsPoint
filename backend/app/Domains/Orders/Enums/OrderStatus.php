@@ -8,15 +8,15 @@ enum OrderStatus: string
     /** Also after dispensing is finished, until the order is packed: see dispensed_at. */
     case Dispensing = 'dispensing';
     case Packed = 'packed';
-    /** The Deliveries module sets the last three when it is built. */
+    /** DeliveryProgressService sets the ones below. Nothing sets the first two until the rider app is built. */
     case OutForDelivery = 'out_for_delivery';
     case Delivered = 'delivered';
     case Failed = 'failed';
 
-    /** A new delivery request can be created. After a failed delivery, the package is still packed. */
+    /** A new delivery request can be created. After a failed delivery, staff reschedule the request it has. */
     public function isReadyForDelivery(): bool
     {
-        return in_array($this, [self::Packed, self::Failed], true);
+        return $this === self::Packed;
     }
 
     public function label(): string

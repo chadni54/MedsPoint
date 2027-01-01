@@ -26,6 +26,9 @@ class DomainServiceProvider extends ServiceProvider
         'Riders',
         'DeliveryLists',
         'Schedule',
+        'FailedDeliveries',
+        'Returns',
+        'DeliveryHistory',
     ];
 
     public function boot(): void

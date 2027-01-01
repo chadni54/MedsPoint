@@ -25,7 +25,7 @@ class DeliveryRepository
 {
     private const DETAILS = [
         'patient.mainRecord', 'order.events.doneBy', 'order.reminders.times', 'package', 'createdBy', 'events.doneBy',
-        'deliveryList', 'assignments.rider.riderProfile', 'assignments.assignedBy', 'assignments.endedBy',
+        'deliveryList', 'assignments.rider.riderProfile', 'assignments.assignedBy', 'assignments.endedBy', 'failures',
     ];
 
     /**
@@ -74,6 +74,22 @@ class DeliveryRepository
             ->orderBy('request_number')
             ->get()
             ->keyBy('order_id');
+    }
+
+    /** @return Collection<int, DeliveryRequest> Oldest request first. */
+    public function outForDelivery(int $limit): Collection
+    {
+        return DeliveryRequest::query()
+            ->where('status', DeliveryStatus::OutForDelivery)
+            ->orderBy('request_number')
+            ->with(['patient.mainRecord', 'newestAssignment.rider.riderProfile'])
+            ->limit($limit)
+            ->get();
+    }
+
+    public function orderIdOrFail(string $id): string
+    {
+        return DeliveryRequest::query()->select('order_id')->whereKey($id)->firstOrFail()->order_id;
     }
 
     public function detailsOrFail(string $id): DeliveryRequest

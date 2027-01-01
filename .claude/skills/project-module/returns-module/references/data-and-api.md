@@ -1,6 +1,6 @@
 # Data and API
 
-A design, not built. The wireframes give no tables or endpoints. Check the code facts again before building.
+This was the design. It was built on 1 January 2027, and the exact fields are in `docs/modules/Returns.md`. Different from the design: the answer has no version of the request, because the form to reschedule reads the attempt itself.
 
 ## Table `delivery_returns`
 

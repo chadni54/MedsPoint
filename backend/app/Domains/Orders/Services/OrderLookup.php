@@ -86,7 +86,7 @@ class OrderLookup
 
     /**
      * @param  list<string>  $patientIds
-     * @return Collection<int, Order> Packed, or back after a failed delivery. Newest first.
+     * @return Collection<int, Order> Packed. Newest first.
      */
     public function readyForDelivery(array $patientIds): Collection
     {

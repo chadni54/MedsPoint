@@ -26,6 +26,12 @@ class UkDate
         return CarbonImmutable::parse("{$date} {$time}", self::TIME_ZONE);
     }
 
+    /** The first moment of the day, that many days ago. For comparing with a saved time. */
+    public static function startOfDaysAgo(int $days): CarbonImmutable
+    {
+        return self::now()->startOfDay()->subDays($days)->utc();
+    }
+
     public static function of(CarbonInterface $time): string
     {
         return $time->copy()->setTimezone(self::TIME_ZONE)->toDateString();

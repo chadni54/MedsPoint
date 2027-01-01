@@ -116,7 +116,7 @@ Edits a rider. Send every field. Another `status` has the same rules as deactiva
 
 ### POST /api/v1/riders/{rider}/deactivate
 
-Makes a rider inactive and ends their sessions. Refused while the rider has unfinished deliveries on any date.
+Makes a rider inactive and ends their sessions. Refused while the rider has unfinished deliveries on any date, or a package of a failed delivery that is not rescheduled or back.
 
 **Access:** staff session with `riders.manage`. **Rate limit:** 60 per minute.
 

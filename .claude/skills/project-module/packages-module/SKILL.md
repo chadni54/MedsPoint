@@ -81,7 +81,7 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | Delivery requests | built | "Create delivery request", the Delivery request column | |
 | Reminders | built | "The next reminder is on ..." | |
 | Rider app | not built. Riders and Delivery lists are built | Out for delivery, Delivered | The two tabs exist and stay empty |
-| Failed deliveries, Returns | not built | a returned package | Open point B3 |
+| Failed deliveries, Returns | built | a returned package | Its page says that it is back. It stays in the tab Out for delivery (B3) |
 
 **State:** PAC-01 to PAC-27 and "Change barcode" (B2) were built on 1 January 2027. Nothing sets Out for delivery, Failed or Delivered yet, so those tabs stay empty. Where it is:
 

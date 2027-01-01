@@ -75,12 +75,10 @@ Checked on 1 January 2027. Do not create stand-in tables or sample rows for modu
 | Needs | State | For | Without it |
 | --- | --- | --- | --- |
 | Delivery requests, Schedule, Packages | built | the list and its filters, and the lines up to Rider assigned | |
-| Failed deliveries, Returns | not built | Failed, Rescheduled, Returned | These lines come with their modules. Build this module after them |
+| Failed deliveries, Returns | built | Failed, Rescheduled, Returned | |
 | Rider app | not built | Out for delivery, Delivered, comments, photo | The lines are left out. Leave the Photo proof card out too |
 
-The Packages and Delivery requests pages already show part of this. On its own, this module would add little before something can be delivered: say so to the user before building it.
-
-**State:** nothing is built.
+**State:** built on 1 January 2027 without photos. HIS-16, HIS-18, HIS-22, the photo part of HIS-19 and the rider's comment on a delivered request (HIS-13) need the rider app. Where it is: `backend/app/Domains/DeliveryHistory/`, `frontend/src/modules/delivery-history/`, `docs/modules/DeliveryHistory.md`. The lines are made in `DeliveryTimeline`.
 
 List what is left out in the summary, with its HIS IDs.
 

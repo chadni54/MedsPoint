@@ -105,7 +105,8 @@ class ScheduleService
         return DB::transaction(function () use ($id, $version, $date, $user): DeliveryRequest {
             $delivery = $this->deliveries->lockAssigned($id, $version);
 
-            if ($delivery->delivery_type === DeliveryType::SameDay) {
+            // After a failed delivery it has another date already.
+            if ($delivery->delivery_type === DeliveryType::SameDay && ! $delivery->failures()->exists()) {
                 throw ValidationException::withMessages(['delivery_date' => 'A same-day delivery is always today.']);
             }
 
@@ -141,7 +142,26 @@ class ScheduleService
         }, attempts: 3);
     }
 
-    private function currentOrFail(DeliveryRequest $delivery): DeliveryAssignment
+    /**
+     * After a failed delivery. Also for the same rider, so that each attempt has its own assignment.
+     * Call inside a transaction, with the rider, the order and the request locked in this order.
+     */
+    public function startAgain(DeliveryRequest $delivery, DeliveryAssignment $current, User $rider, User $user): DeliveryAssignment
+    {
+        $this->assignments->end($current, AssignmentEnd::Rescheduled, $user);
+
+        return $this->assignments->start($delivery, $rider, $user)->setRelation('rider', $rider);
+    }
+
+    public function refuseEndedSlot(string $date, string $to): void
+    {
+        if (UkDate::at($date, $to)->isPast()) {
+            throw ValidationException::withMessages(['slot_to' => 'Choose a time slot that has not ended.']);
+        }
+    }
+
+    /** Call inside a transaction, after locking the request. */
+    public function currentOrFail(DeliveryRequest $delivery): DeliveryAssignment
     {
         return $this->assignments->lockCurrent($delivery)
             ?? throw (new ModelNotFoundException)->setModel(DeliveryAssignment::class);
@@ -161,8 +181,6 @@ class ScheduleService
             throw ValidationException::withMessages(['deliveries' => 'The delivery date has passed. Change the date first.']);
         }
 
-        if (UkDate::at($date, $to)->isPast()) {
-            throw ValidationException::withMessages(['slot_to' => 'Choose a time slot that has not ended.']);
-        }
+        $this->refuseEndedSlot($date, $to);
     }
 }

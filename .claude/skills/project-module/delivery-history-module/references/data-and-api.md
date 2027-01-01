@@ -1,6 +1,6 @@
 # Data and API
 
-A design, not built. Check the code facts again before building.
+This was the design. It was built on 1 January 2027 without photos, and the exact fields are in `docs/modules/DeliveryHistory.md`. Different from the design: comments are in the lines of the history, and there is no `comment` or `has_photo` until the rider app exists.
 
 ## Where each fact comes from
 

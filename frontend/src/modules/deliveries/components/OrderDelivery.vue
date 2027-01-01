@@ -20,9 +20,9 @@ const latest = ref(null);
 const isLoaded = ref(false);
 const loadError = ref('');
 
-// The newest request is the open one, if there is one.
+// The newest request is the open one, if there is one. A failed delivery is rescheduled and not created again.
 const canCreate = computed(
-  () => authStore.can('deliveries.edit') && ['packed', 'failed'].includes(props.order.status) && !(latest.value && isOpen(latest.value)),
+  () => authStore.can('deliveries.edit') && props.order.status === 'packed' && !(latest.value && isOpen(latest.value)),
 );
 
 onMounted(async () => {
