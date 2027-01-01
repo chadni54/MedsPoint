@@ -9,4 +9,6 @@ enum OrderEventType: string
     case DispensingStarted = 'dispensing_started';
     case DispensingFinished = 'dispensing_finished';
     case Packed = 'packed';
+    /** The package got another label. */
+    case BarcodeChanged = 'barcode_changed';
 }

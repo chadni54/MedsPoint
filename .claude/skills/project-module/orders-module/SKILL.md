@@ -92,8 +92,8 @@ Do not create stand-in tables or sample rows for modules that do not exist yet.
 | Medicines | choosing a medicine, strength and form: OR-19 | Orders cannot be entered. Ask the user how to continue |
 | GP requests (`gp-requests-module`) | way 3: OR-15, 16 | Offer ways 1 and 2 only |
 | Inventory | stock: OR-29 to 33, 39, 40 | Do not show "In stock" without data. Ask before letting dispensing start without a stock check |
-| Packages | barcode, Packed: OR-41 to 43 | Orders stop after dispensing. Do not set Packed by hand without asking (open point B3) |
-| Deliveries | OR-44 to 47 | Leave out |
+| Packages (`packages-module`) | barcode, Packed: OR-41 to 43 | Built on 1 January 2027. Pack order opens its form (screen 72), and only `PackingService` sets Packed |
+| Deliveries | OR-44 to 47 | Delivery requests were built on 1 January 2027: a packed order offers Create delivery request, then View delivery. Nothing sets Out for delivery, Delivered or Failed until the rider modules exist, so OR-45 to 47 wait |
 | Reminders | next reminder: OR-22 to 24, 48 | Built on 1 January 2027. Saving an order plans its reminders |
 
 List what is left out in the summary, with its OR IDs.

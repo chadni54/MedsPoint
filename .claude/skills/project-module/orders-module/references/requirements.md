@@ -172,7 +172,7 @@ Quantity and days of supply are separate: 60 tablets can last 30 days. Do not wo
 | --- | --- | --- |
 | OR-41 | After Finish, the page offers Print label and Pack order. The status is still Dispensing | W |
 | OR-42 | Packing attaches a barcode, and the order becomes Packed | W |
-| OR-43 | Until Packages is drawn, Pack order opens Create delivery request | W |
+| OR-43 | Until Packages is drawn, Pack order opens Create delivery request. **Replaced on 1 January 2027:** it opens Pack order, screen 72, of `packages-module` | W |
 | OR-44 | Staff create the delivery request, and a rider delivers it | W, Deliveries module |
 | OR-45 | When the rider leaves, the order is Out for delivery, with the time and rider | W |
 | OR-46 | A delivered order shows its full history, with View delivery and View reminder | W |

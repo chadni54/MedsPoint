@@ -27,10 +27,10 @@
           <button v-if="requestRefusal(patient)" type="button" class="btn-outline" disabled :title="requestRefusal(patient)">Create GP request</button>
           <RouterLink v-else :to="{ name: 'gp-request-add', params: { patientId: patient.id } }" class="btn-outline">Create GP request</RouterLink>
         </template>
-        <!-- Opens when the Deliveries module is built. Then it needs an active patient with an address. -->
-        <button type="button" class="btn-outline" disabled :title="hasAddress ? blockedReason : 'Blocked until an address is added'">
-          Create delivery request
-        </button>
+        <template v-if="authStore.can('deliveries.edit')">
+          <button v-if="deliveryRefusal" type="button" class="btn-outline" disabled :title="deliveryRefusal">Create delivery request</button>
+          <RouterLink v-else :to="{ name: 'delivery-add', query: { patient: patient.id } }" class="btn-outline">Create delivery request</RouterLink>
+        </template>
         <template v-if="authStore.can('orders.edit')">
           <RouterLink v-if="isActive" :to="{ name: 'order-add', query: { patient: patient.id } }" class="btn-primary">Enter order</RouterLink>
           <button v-else type="button" class="btn-primary" disabled :title="INACTIVE">Enter order</button>
@@ -80,9 +80,9 @@
         <p class="mt-1 text-slate-600">Added by {{ patient.created_by }}, {{ formatDayOf(patient.created_at) }}</p>
       </section>
 
-      <section class="card p-5">
+      <section v-if="authStore.can('deliveries.view')" class="card p-5">
         <h2 class="font-semibold">Current delivery</h2>
-        <p class="mt-3">None</p>
+        <CurrentDelivery :key="patient.id" :patient-id="patient.id" />
         <p v-if="!hasAddress" class="mt-1 text-slate-600">Blocked until an address is added</p>
       </section>
     </div>
@@ -128,6 +128,7 @@
           <template v-if="!hasAddress">Add an address before you create a delivery request.</template>
         </template>
       </PatientOrders>
+      <PatientDeliveries v-else-if="openTab === 'deliveries'" :key="patient.id" :patient-id="patient.id" />
       <PatientReminders v-else-if="openTab === 'reminders'" :key="patient.id" :patient="patient" />
       <!-- Each module replaces its empty text with its own list. -->
       <div v-else class="card px-6 py-10 text-center">
@@ -154,6 +155,8 @@ import { ExclamationTriangleIcon } from '@heroicons/vue/16/solid';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
+import CurrentDelivery from '@/modules/deliveries/components/CurrentDelivery.vue';
+import PatientDeliveries from '@/modules/deliveries/components/PatientDeliveries.vue';
 import PatientRequests from '@/modules/gp-requests/components/PatientRequests.vue';
 import PatientOrders from '@/modules/orders/components/PatientOrders.vue';
 import AddressDialog from '@/modules/patients/components/AddressDialog.vue';
@@ -172,7 +175,7 @@ import { formatDate, formatDayOf, formatMobile, formatNhsNumber } from '@/utils/
 const LINK = 'text-link cursor-pointer text-sm';
 const ALL_TABS = [
   { id: 'orders', label: 'Orders', permission: 'orders.view' },
-  { id: 'deliveries', label: 'Deliveries', empty: 'No deliveries yet' },
+  { id: 'deliveries', label: 'Deliveries', permission: 'deliveries.view' },
   { id: 'gp-requests', label: 'GP requests', permission: 'gp_requests.view' },
   { id: 'reminders', label: 'Reminders', permission: 'reminders.view' },
   { id: 'messages', label: 'Messages', empty: 'No messages yet' },
@@ -196,7 +199,10 @@ const actionError = ref('');
 const canEdit = computed(() => authStore.can('patients.edit'));
 const isActive = computed(() => patient.value.status === 'active');
 const hasAddress = computed(() => patient.value.addresses.length > 0);
-const blockedReason = computed(() => (isActive.value ? 'Not available yet' : INACTIVE));
+const deliveryRefusal = computed(() => {
+  if (!isActive.value) return INACTIVE;
+  return hasAddress.value ? '' : 'Blocked until an address is added';
+});
 const currentTab = computed(() => TABS.find((tab) => tab.id === openTab.value));
 
 async function moveTab(step) {

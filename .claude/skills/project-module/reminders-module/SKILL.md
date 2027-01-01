@@ -80,7 +80,7 @@ Checked on 1 January 2027. Check again before relying on it. Do not create stand
 | Needs | State | For | Without it |
 | --- | --- | --- | --- |
 | Permissions, Patients, Medicines, Orders, GP requests | built | everything | |
-| Deliveries | not built: nothing sets an order to Delivered | REM-05, "Next delivery" in the progress | Ask before offering "Delivery date". Reminders that count from delivery would wait for ever |
+| Deliveries | delivery requests are built, but nothing sets an order to Delivered until the rider modules exist | REM-05, "Next delivery" in the progress | Ask before offering "Delivery date". Reminders that count from delivery would wait for ever |
 | Scheduler | built: `medspoint:send-reminders` every 5 minutes | REM-17, 44 | A server needs the cron entry from "Going live" in `docs/architecture.md` |
 | Email supplier and sender address | not chosen | real sending, "Delivered", late bounces: REM-19, 22 | Build and test with `Mail::fake()`. Show "Email sent", never "Delivered". Never say that sending works until it has been tried |
 

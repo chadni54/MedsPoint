@@ -16,9 +16,9 @@ The numbers used here come from `backend/config/orders.php`.
 | Status | Meaning | Next step |
 | --- | --- | --- |
 | `received` | Entered, not started | edit, start dispensing |
-| `dispensing` | Staff check the medicines. After Finish, `dispensed_at` is set and the status stays the same until the order is packed | check, finish, pack |
-| `packed` | Ready for delivery | |
-| `out_for_delivery`, `delivered`, `failed` | Set by the Deliveries module, which is not built yet | |
+| `dispensing` | Staff check the medicines. After Finish, `dispensed_at` is set and the status stays the same until the order is packed | check, finish, [pack](Packages.md) |
+| `packed` | In a [package](Packages.md) with a barcode, ready for delivery | create a [delivery request](Deliveries.md). The order stays `packed` until a rider leaves |
+| `out_for_delivery`, `delivered`, `failed` | Set by the modules for riders, which are not built yet | |
 
 "Saved order" below means the following. `is_short` is `true` when there is not enough stock for the order.
 
@@ -295,13 +295,3 @@ Checks the stock again and takes the quantities from it: all medicines or none. 
 **Response `200`**: `data.order` is a saved order.
 
 **Errors:** `401`, `403`, `404`, `409` with `WRONG_STATUS`, `NOT_ENOUGH_STOCK` or `BATCH_CHANGED` (a chosen batch has too little left, or has expired), and `422` for wrong batches, or with `MEDICINES_NOT_CHECKED` and the names in `errors.medicines`.
-
-### POST /api/v1/orders/{order}/pack
-
-Changes the status to `packed`. It attaches no barcode: that comes with the Packages module.
-
-**Access:** staff session with `orders.dispense`. **Rate limit:** 60 per minute.
-
-**Response `200`**: `data.order` is a saved order.
-
-**Errors:** `401`, `403`, `404`, and `409` with `WRONG_STATUS` or `NOT_DISPENSED`.

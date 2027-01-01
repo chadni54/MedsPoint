@@ -20,12 +20,11 @@ Route::middleware(['auth:sanctum', 'staff', 'throttle:api'])->group(function ():
             Route::patch('/orders/{order}', [OrderController::class, 'update'])->whereUuid('order');
         });
 
-        // No endpoint accepts a status: each step checks the one before it.
+        // No endpoint accepts a status: each step checks the one before it. The Packages module packs.
         Route::middleware('can:orders.dispense')->group(function (): void {
             Route::post('/orders/{order}/start-dispensing', [OrderController::class, 'startDispensing'])->whereUuid('order');
             Route::put('/orders/{order}/checks', [OrderController::class, 'check'])->whereUuid('order');
             Route::post('/orders/{order}/finish-dispensing', [OrderController::class, 'finishDispensing'])->whereUuid('order');
-            Route::post('/orders/{order}/pack', [OrderController::class, 'pack'])->whereUuid('order');
         });
     });
 });

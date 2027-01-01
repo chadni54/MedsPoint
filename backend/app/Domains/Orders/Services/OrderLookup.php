@@ -69,6 +69,30 @@ class OrderLookup
         return $this->orders->lastItems($patientIds);
     }
 
+    /**
+     * @param  list<string>  $patientIds  Another patient's order is not found.
+     * @param  bool  $lock  Only inside a transaction: the row stays locked until it ends.
+     */
+    public function find(string $id, array $patientIds, bool $lock = false): ?Order
+    {
+        return $this->orders->findForPatients($id, $patientIds, $lock);
+    }
+
+    /** @param list<string> $patientIds */
+    public function existsForPatients(array $patientIds): bool
+    {
+        return $this->orders->existsForPatients($patientIds);
+    }
+
+    /**
+     * @param  list<string>  $patientIds
+     * @return Collection<int, Order> Packed, or back after a failed delivery. Newest first.
+     */
+    public function readyForDelivery(array $patientIds): Collection
+    {
+        return $this->orders->readyForDelivery($patientIds);
+    }
+
     /** @return LazyCollection<int, Order> Repeat orders whose supply has not ended. */
     public function currentRepeats(): LazyCollection
     {

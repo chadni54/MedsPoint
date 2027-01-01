@@ -28,8 +28,11 @@
       <RouterLink v-if="patient.status === 'active'" :to="{ name: 'order-add', query: { patient: patient.id } }" :class="ITEM">Enter prescription order</RouterLink>
       <button v-else type="button" disabled :title="INACTIVE" :class="ITEM">Enter prescription order</button>
     </li>
-    <!-- Opens when the Deliveries module is built. -->
-    <li><button type="button" disabled title="Not available yet" :class="ITEM">Create delivery request</button></li>
+    <li v-if="authStore.can('deliveries.edit')">
+      <!-- Without an address, the form explains what to do. -->
+      <RouterLink v-if="patient.status === 'active'" :to="{ name: 'delivery-add', query: { patient: patient.id } }" :class="ITEM">Create delivery request</RouterLink>
+      <button v-else type="button" disabled :title="INACTIVE" :class="ITEM">Create delivery request</button>
+    </li>
     <li v-if="authStore.can('patients.change_status')">
       <button type="button" :class="ITEM" @click="emit('change-status')">
         {{ patient.status === 'active' ? 'Mark inactive' : 'Make active' }}

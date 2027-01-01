@@ -8,6 +8,7 @@ use App\Domains\GpRequests\Models\GpRequest;
 use App\Domains\GpRequests\Repositories\GpRequestRepository;
 use App\Domains\Medicines\Models\Medicine;
 use App\Domains\Orders\Models\Order;
+use App\Domains\Packages\Models\Package;
 use App\Domains\Patients\Models\GpSurgery;
 use App\Domains\Patients\Models\Patient;
 use App\Models\User;
@@ -143,7 +144,7 @@ abstract class OrdersTestCase extends TestCase
     }
 
     /**
-     * Straight to a status, with the times that the database asks for. Deliveries has no endpoints yet.
+     * Straight to a status, with the times that the database asks for, and a package once it is packed.
      *
      * @param  array<string, mixed>  $changes
      */
@@ -161,7 +162,24 @@ abstract class OrdersTestCase extends TestCase
             'dispensed_by' => $isDispensed ? $this->user->id : null,
         ])->save();
 
+        if ($isDispensed) {
+            $this->packageOf($order);
+        }
+
         return $order;
+    }
+
+    /** Without going through the form. */
+    protected function packageOf(Order $order): Package
+    {
+        $number = NumberSequence::next('packages');
+        $package = (new Package)->forceFill([
+            'package_number' => $number, 'package_code' => "PK-{$number}", 'order_id' => $order->id,
+            'barcode' => "TEST-{$number}", 'ready_at' => now(), 'packed_by' => $this->user->id,
+        ]);
+        $package->save();
+
+        return $package;
     }
 
     /** @param array<string, mixed> $changes */

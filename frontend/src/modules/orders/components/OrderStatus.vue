@@ -19,11 +19,13 @@ const LOOKS = {
   failed: WARNING,
   in_stock: { ...GREY, label: 'In stock' },
   not_enough_stock: { ...WARNING, label: 'Not enough stock' },
+  to_pack: { ...GREY, label: 'To pack' },
+  ready: { ...GREY, label: 'Ready' },
   dispensed: { ...DONE, label: 'Dispensed' },
 };
 
 const props = defineProps({
-  // The status of an order, or "in_stock", "not_enough_stock" or "dispensed".
+  // The status of an order, or "in_stock", "not_enough_stock", "dispensed", or the "to_pack" or "ready" of a package.
   status: { type: String, required: true },
 });
 const look = computed(() => LOOKS[props.status] ?? GREY);

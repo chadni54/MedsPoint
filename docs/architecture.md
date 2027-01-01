@@ -47,8 +47,16 @@ Every response has the same shape:
 
 - Orders and GP requests use each other. To avoid a circle, GP requests uses only `OrderLookup`, and Orders only `ApprovedRequests`.
 - A transaction that locks medicines after an order uses `OrderAccess::TRIES`, because MySQL can stop one of two that wait for each other.
-- The Packages and Deliveries modules set `packed` with a barcode, `out_for_delivery`, `delivered` and `failed`. Add a service method for each step that locks the order, checks the status before it and records an event. Never accept a status from a request.
+- Only the Packages module sets `packed`, through `PackingService`. The modules for riders set `out_for_delivery`, `delivered` and `failed`. Add a service method for each step that locks the order, checks the status before it and records an event. Never accept a status from a request.
 - Saving or editing an order calls `ReminderPlanner::orderSaved()` or `orderEdited()` in the same transaction.
+
+## Building on the Packages module
+
+- A package has no status column. Move the order, and the package follows.
+- Packages uses Orders. Orders must not use Packages.
+- Packages and Deliveries need each other. To avoid a circle, Deliveries uses only `PackageLookup`, and Packages only `DeliveryLookup`. Neither lookup may use another service.
+- The unique index on `barcode` decides whether a barcode is used. The check before saving is only for the message.
+- A rider app that finds a package by its barcode must check that it belongs to a delivery of that rider, and must return no medicines.
 
 ## Building on the Inventory module
 
@@ -64,7 +72,15 @@ Every response has the same shape:
 - `ReminderPlan` is the only place that works out end dates, groups and send dates. Use it, or the preview endpoint, and never repeat the sums elsewhere.
 - Anything that means "the patient has ordered" calls `ReminderStops::endOrdered()` in its own transaction. Lock the reminder before its messages, as the send job does, so that no message goes after a reply.
 - Send to patients only through `ReminderMailer`. The queued job holds only a message ID, because `jobs` and `failed_jobs` can be read.
-- The Deliveries module must switch on `CountFrom::Delivery` in `CountFrom::available()` and set the dates of reminders that wait for a delivery.
+- The module that records a delivery as delivered must switch on `CountFrom::Delivery` in `CountFrom::available()` and set the dates of reminders that wait for a delivery.
+
+## Building on the Deliveries module
+
+- Deliveries uses Orders, through `OrderLookup`. Orders must not use Deliveries.
+- An order needs a package before it gets a delivery request.
+- The modules for riders, failed deliveries and returns add a method to `DeliveryService` for each step: lock the order first, then the request, check the status before it, move both, and record both events in one transaction.
+- The open statuses are in `DeliveryStatus::isOpen()` and in the generated column `open_order_id`. Change both.
+- Deliver to the `address` and `postcode` of the request, never to `patient_address_id`. That is empty when staff typed an address.
 
 ## Authentication
 

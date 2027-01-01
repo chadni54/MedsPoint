@@ -25,7 +25,7 @@ const dispensing = computed(() => {
   return { title: 'Dispensing', state: 'open', text: 'Staff collect and check the medicine' };
 });
 
-// The Deliveries module adds the time and rider of the last two steps when it is built.
+// The modules for riders add the time and rider of the last two steps when they are built.
 const steps = computed(() => {
   const { status } = props.order;
   const packed = eventOf('packed');
@@ -35,7 +35,7 @@ const steps = computed(() => {
   return [
     { title: 'Order received', state: 'done', text: describe(eventOf('received')) },
     dispensing.value,
-    packed ? { title: 'Packed', state: 'done', text: describe(packed) } : { title: 'Packed', state: 'open', text: 'Staff pack the order' },
+    packed ? { title: 'Packed', state: 'done', text: `${describe(packed)} · barcode attached` } : { title: 'Packed', state: 'open', text: 'A barcode is attached to the package' },
     hasLeft ? { title: 'Out for delivery', state: 'done', text: '' } : { title: 'Delivery', state: 'open', text: 'Rider assigned, then out for delivery' },
     status === 'failed'
       ? { title: 'Delivery failed', state: 'failed', text: '' }

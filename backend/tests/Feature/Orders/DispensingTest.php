@@ -39,8 +39,8 @@ class DispensingTest extends OrdersTestCase
         $this->assertSame(28, $lansoprazole->refresh()->usableStock());
     }
 
-    /** OR-35 to OR-39, OR-41, OR-42, OR-49 */
-    public function test_checks_finishes_and_packs(): void
+    /** OR-35 to OR-39, OR-41, OR-49 */
+    public function test_checks_and_finishes(): void
     {
         $order = $this->newOrder(['items' => [$this->item($this->amlodipine), $this->item($this->ramipril)]]);
         [$first, $second] = $order->items->modelKeys();
@@ -62,7 +62,6 @@ class DispensingTest extends OrdersTestCase
             ->assertJsonPath('code', 'MEDICINES_NOT_CHECKED')
             ->assertJsonPath('message', '1 medicine is not checked. Check Ramipril 5 mg before you finish dispensing.')
             ->assertJsonPath('errors.medicines', ['Ramipril 5 mg']);
-        $this->act($order, 'pack')->assertConflict()->assertJsonPath('code', 'NOT_DISPENSED');
         $this->assertSame(420, $this->amlodipine->refresh()->usableStock());
 
         $this->tick($order, $second, browser: $browser)->assertOk();
@@ -81,12 +80,12 @@ class DispensingTest extends OrdersTestCase
         $this->tick($order, $first, false)->assertConflict();
         $this->assertSame(390, $this->amlodipine->refresh()->usableStock());
 
-        $this->act($order, 'pack')->assertOk()->assertJsonPath('data.order.status', 'packed');
-        $this->act($order, 'pack')->assertConflict();
+        // Only the Packages module packs, so that there is always a barcode.
+        $this->act($order, 'pack')->assertNotFound();
         $this->browser->get(self::URL."/{$order->id}")
             ->assertJsonPath('data.order.dispensed_at', '2026-12-22T11:42:00+00:00')
             ->assertJsonPath('data.order.items.*.stock_left', [390, 230])
-            ->assertJsonPath('data.order.events.*.event', ['received', 'dispensing_started', 'dispensing_finished', 'packed'])
+            ->assertJsonPath('data.order.events.*.event', ['received', 'dispensing_started', 'dispensing_finished'])
             ->assertJsonPath('data.order.events.2.done_by', $colleague->full_name);
     }
 

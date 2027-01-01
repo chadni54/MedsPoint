@@ -23,7 +23,8 @@
           <RouterLink :to="{ name: 'orders' }" class="btn-outline">Save and continue later</RouterLink>
           <button type="button" class="btn-primary" :disabled="loading || savingTicks > 0" @click="run(finish)">Finish dispensing</button>
         </template>
-        <button v-if="isDispensed && order.status === 'dispensing' && canDispense" type="button" class="btn-primary" :disabled="loading" @click="run(pack)">Pack order</button>
+        <RouterLink v-if="isDispensed && order.status === 'dispensing' && canDispense" :to="packLink(order.id, true)" class="btn-primary">Pack order</RouterLink>
+        <OrderDelivery v-if="hasPackage && authStore.can('deliveries.view')" :key="order.id + order.status" :order="order" />
       </div>
     </header>
 
@@ -65,6 +66,7 @@
           </p>
           <p v-if="order.gp_surgery" class="mt-1"><template v-if="order.gp">{{ order.gp.full_name }} · </template>{{ order.gp_surgery.name }}</p>
           <p class="mt-1">{{ typeAndSupply(order) }}</p>
+          <OrderPackage v-if="hasPackage && authStore.can('packages.view')" :key="order.id" :order-id="order.id" />
           <p v-if="order.note" class="mt-1">Note: {{ order.note }}</p>
           <p v-for="reminder in order.reminders" :key="reminder.id" class="mt-1">
             {{ reminder.next_reminder_on ? `Next reminder: ${formatDate(reminder.next_reminder_on)}` : `Reminder: ${REMINDER_STATUSES[reminder.status]}` }} ·
@@ -129,6 +131,7 @@
 import { computed, reactive, ref } from 'vue';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
+import OrderDelivery from '@/modules/deliveries/components/OrderDelivery.vue';
 import BatchList from '@/modules/orders/components/BatchList.vue';
 import ChooseBatchesDialog from '@/modules/orders/components/ChooseBatchesDialog.vue';
 import OrderProgress from '@/modules/orders/components/OrderProgress.vue';
@@ -136,6 +139,8 @@ import OrderStatus from '@/modules/orders/components/OrderStatus.vue';
 import { useOrder } from '@/modules/orders/composables';
 import { origin, typeAndSupply } from '@/modules/orders/labels';
 import { orderService } from '@/modules/orders/services/orderService';
+import OrderPackage from '@/modules/packages/components/OrderPackage.vue';
+import { packLink } from '@/modules/packages/labels';
 import { STATUSES as REMINDER_STATUSES } from '@/modules/reminders/labels';
 import { useFlashStore } from '@/stores/flash';
 import { formatDate, formatDateTime, formatDayOf, formatMobile, formatNhsNumber } from '@/utils/format';
@@ -162,6 +167,7 @@ const isWaitingForStock = computed(() => order.value.status === 'received' && or
 const isChecking = computed(() => order.value.status === 'dispensing' && !isDispensed.value);
 // The columns follow the wireframes: stock until the order leaves, end dates when it waits or is over.
 const isOver = computed(() => ['delivered', 'failed'].includes(order.value.status));
+const hasPackage = computed(() => !['received', 'dispensing'].includes(order.value.status));
 const showsEnd = computed(() => order.value.status !== 'dispensing' && order.value.status !== 'packed');
 const showsShortages = computed(() => order.value.shortages.length > 0 && (isWaitingForStock.value || isChecking.value));
 const firstShort = computed(() => order.value.items.find((item) => item.quantity > item.in_stock));
@@ -220,12 +226,7 @@ async function finish() {
     order.value.id,
     order.value.items.flatMap((item) => picksOf(item).map((pick) => ({ item_id: item.id, ...pick }))),
   );
-  flash.show(data.message, 'Next step: pack the medicine.');
-}
-
-async function pack() {
-  const { data } = await orderService.pack(order.value.id);
-  flash.show(data.message);
+  flash.show(data.message, 'Next step: pack the medicine and attach the barcode.');
 }
 
 /** Each tick is saved at once, so nothing is lost when the page is closed. */

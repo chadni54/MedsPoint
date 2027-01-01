@@ -92,6 +92,12 @@ class Order extends Model
         return $this->patient->mainRecord ?? $this->patient;
     }
 
+    /** "YYYY-MM-DD" of the next message of the reminder that ends first. */
+    public function nextReminderOn(): ?string
+    {
+        return $this->reminders->first()?->nextTime()?->send_date;
+    }
+
     public function isDispensed(): bool
     {
         return $this->dispensed_at !== null;

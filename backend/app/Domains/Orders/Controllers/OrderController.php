@@ -87,13 +87,6 @@ class OrderController
         return $this->saved($saved, "Dispensing finished for {$saved->order_code}");
     }
 
-    public function pack(Request $request, string $order): JsonResponse
-    {
-        $saved = $this->dispensing->pack($order, $request->user());
-
-        return $this->saved($saved, "Order {$saved->order_code} is packed");
-    }
-
     private function saved(Order $order, string $message, int $status = 200): JsonResponse
     {
         return ApiResponse::success(['order' => [

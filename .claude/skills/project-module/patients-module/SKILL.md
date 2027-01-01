@@ -67,7 +67,7 @@ Requirements marked "Proposed" still need client approval. Build them as written
 
 ## Data from modules that do not exist yet
 
-Do not create stand-in tables or sample rows for orders, deliveries, GP requests, reminders or messages. Until each module is built, show its tab with an empty state, "None" for the current delivery and a dash for the next reminder. List these gaps in the summary, with the PAT IDs that cannot be finished yet: 09, 27, 34, 36, 37, 39, 41, 50, 51 and 52 depend on other modules, in whole or in part.
+Do not create stand-in tables or sample rows for orders, deliveries, GP requests, reminders or messages. Delivery requests were built on 1 January 2027 (`delivery-requests-module`), which finished PAT-34, 36, 39 and 52 for deliveries. Until each other module is built, show its tab with an empty state, "None" for the current delivery and a dash for the next reminder. List these gaps in the summary, with the PAT IDs that cannot be finished yet: 09, 27, 34, 36, 37, 39, 41, 50, 51 and 52 depend on other modules, in whole or in part.
 
 ## Using patients from another module
 

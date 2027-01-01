@@ -13,5 +13,4 @@ export const orderService = {
   check: (id, itemId, isChecked) => api.put(url(id, 'checks'), { item_id: itemId, is_checked: isChecked }),
   // The batches that were used: { item_id, batch_id, quantity }.
   finishDispensing: (id, batches) => api.post(url(id, 'finish-dispensing'), { batches }),
-  pack: (id) => api.post(url(id, 'pack')),
 };

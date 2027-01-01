@@ -65,10 +65,46 @@ class OrderRepository
         return Order::query()->with(self::DETAILS)->findOrFail($id);
     }
 
+    public function findOrFail(string $id): Order
+    {
+        return Order::query()->findOrFail($id);
+    }
+
     /** Call inside a transaction: the row stays locked until it ends. */
     public function lockOrFail(string $id): Order
     {
         return Order::query()->lockForUpdate()->findOrFail($id);
+    }
+
+    /** @param list<string> $patientIds */
+    public function findForPatients(string $id, array $patientIds, bool $lock): ?Order
+    {
+        return Order::query()
+            ->whereIn('patient_id', $patientIds)
+            ->when($lock, fn (Builder $query) => $query->lockForUpdate())
+            ->find($id);
+    }
+
+    /** @param list<string> $patientIds */
+    public function existsForPatients(array $patientIds): bool
+    {
+        return Order::query()->whereIn('patient_id', $patientIds)->exists();
+    }
+
+    /**
+     * @param  list<string>  $patientIds
+     * @return Collection<int, Order>
+     */
+    public function readyForDelivery(array $patientIds): Collection
+    {
+        $statuses = array_filter(OrderStatus::cases(), fn (OrderStatus $status) => $status->isReadyForDelivery());
+
+        return Order::query()
+            ->whereIn('patient_id', $patientIds)
+            ->whereIn('status', $statuses)
+            ->orderByDesc('order_number')
+            ->with('items')
+            ->get();
     }
 
     public function findByReference(string $reference, ?string $exceptId): ?Order

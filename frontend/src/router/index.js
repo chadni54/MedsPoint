@@ -5,10 +5,12 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
 import { useFlashStore } from '@/stores/flash';
 import { localRedirect } from '@/utils/localRedirect';
+import { deliveryRoutes } from '@/modules/deliveries/routes';
 import { gpRequestRoutes } from '@/modules/gp-requests/routes';
 import { inventoryRoutes } from '@/modules/inventory/routes';
 import { medicineRoutes } from '@/modules/medicines/routes';
 import { orderRoutes } from '@/modules/orders/routes';
+import { packageRoutes } from '@/modules/packages/routes';
 import { patientRoutes } from '@/modules/patients/routes';
 import { reminderRoutes } from '@/modules/reminders/routes';
 import { setSessionEndedHandler } from '@/services/api';
@@ -77,6 +79,8 @@ const router = createRouter({
         ...reminderRoutes,
         ...gpRequestRoutes,
         ...orderRoutes,
+        ...deliveryRoutes,
+        ...packageRoutes,
         ...inventoryRoutes,
         ...medicineRoutes,
         {

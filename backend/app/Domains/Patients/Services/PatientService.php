@@ -90,6 +90,12 @@ class PatientService
         return $this->mainRecord($id)->recordIds();
     }
 
+    /** The patient to show, also an inactive one: a linked record stands for its main one. */
+    public function currentRecord(string $id): Patient
+    {
+        return $this->mainRecord($id);
+    }
+
     /**
      * For the modules that create orders, GP requests and deliveries: returns the record to
      * save on, or refuses because the patient is inactive.

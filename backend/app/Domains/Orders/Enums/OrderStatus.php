@@ -13,6 +13,12 @@ enum OrderStatus: string
     case Delivered = 'delivered';
     case Failed = 'failed';
 
+    /** A new delivery request can be created. After a failed delivery, the package is still packed. */
+    public function isReadyForDelivery(): bool
+    {
+        return in_array($this, [self::Packed, self::Failed], true);
+    }
+
     public function label(): string
     {
         return match ($this) {

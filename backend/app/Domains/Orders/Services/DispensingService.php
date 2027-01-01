@@ -110,28 +110,6 @@ class DispensingService
         }, OrderAccess::TRIES);
     }
 
-    /** Only the status. The Packages module adds the barcode when it is built. */
-    public function pack(string $id, User $user): Order
-    {
-        return DB::transaction(function () use ($id, $user): Order {
-            $order = $this->orders->lockOrFail($id);
-
-            if ($order->status !== OrderStatus::Dispensing) {
-                throw $this->access->wrongStatus($order);
-            }
-
-            if (! $order->isDispensed()) {
-                throw new ApiException('Finish dispensing before you pack this order.', 409, errorCode: 'NOT_DISPENSED');
-            }
-
-            $order->forceFill(['status' => OrderStatus::Packed]);
-            $this->access->save($order);
-            $this->events->record($order, OrderEventType::Packed, $user);
-
-            return $order;
-        });
-    }
-
     private function lockWhileDispensing(string $id): Order
     {
         $order = $this->orders->lockOrFail($id);

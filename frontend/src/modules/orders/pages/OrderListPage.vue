@@ -7,19 +7,7 @@
     <RouterLink v-if="authStore.can('orders.edit')" :to="{ name: 'order-add' }" class="btn-primary">+ Enter order</RouterLink>
   </header>
 
-  <nav aria-label="Stage" class="mt-6 flex gap-6 overflow-x-auto border-b border-slate-300 text-sm">
-    <button
-      v-for="(label, tab) in TABS"
-      :key="tab"
-      type="button"
-      class="cursor-pointer border-b-2 px-1 pb-2 whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
-      :class="tab === list.tab ? 'border-brand-600 font-semibold' : 'border-transparent text-slate-600'"
-      :aria-current="tab === list.tab ? 'true' : undefined"
-      @click="openTab(tab)"
-    >
-      {{ label }}<template v-if="counts"> ({{ counts[tab || 'all'] }})</template>
-    </button>
-  </nav>
+  <ListTabs :tabs="TABS" :open="list.tab" :counts="counts" @open="openTab" />
 
   <form role="search" class="mt-4 flex flex-wrap gap-3" @submit.prevent="openPage(1)">
     <input
@@ -92,6 +80,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ErrorBox from '@/components/ui/ErrorBox.vue';
+import ListTabs from '@/components/ui/ListTabs.vue';
 import PageButtons from '@/components/ui/PageButtons.vue';
 import { useAuthStore } from '@/modules/authentication/stores/auth';
 import OrderStatus from '@/modules/orders/components/OrderStatus.vue';

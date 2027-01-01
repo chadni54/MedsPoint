@@ -19,7 +19,7 @@ class OrderPrivacyTest extends OrdersTestCase
             'orders.view' => [['post', self::URL.'/search'], ['get', $url]],
             'orders.edit' => [['post', self::URL], ['patch', $url], ['get', self::URL."/approved-gp-requests/{$this->patient->id}"]],
             'orders.dispense' => [
-                ['post', "{$url}/start-dispensing"], ['put', "{$url}/checks"], ['post', "{$url}/finish-dispensing"], ['post', "{$url}/pack"],
+                ['post', "{$url}/start-dispensing"], ['put', "{$url}/checks"], ['post', "{$url}/finish-dispensing"],
             ],
         ];
 
@@ -117,7 +117,7 @@ class OrderPrivacyTest extends OrdersTestCase
         $this->browser->patch(self::URL."/{$unknown}", $this->form(['version' => 1]))->assertNotFound();
         $this->browser->get(self::URL."/approved-gp-requests/{$unknown}")->assertNotFound();
         $this->browser->post(self::URL, $this->form(['patient_id' => $unknown]))->assertNotFound();
-        foreach (['start-dispensing', 'finish-dispensing', 'pack'] as $action) {
+        foreach (['start-dispensing', 'finish-dispensing'] as $action) {
             $this->browser->post(self::URL."/{$unknown}/{$action}")->assertNotFound();
         }
     }
