@@ -12,6 +12,7 @@ use App\Domains\Patients\Repositories\PatientChangeRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\PatientFilters;
 use App\Domains\Patients\Support\PatientProfile;
+use App\Domains\Reminders\Services\ReminderStops;
 use App\Models\User;
 use App\Shared\Exceptions\ApiException;
 use App\Shared\Support\NumberSequence;
@@ -37,6 +38,7 @@ class PatientService
         'next_gp_review' => 'next_gp_review',
         'rxweb_reference' => 'rxweb_reference',
         'delivery_note' => 'delivery_note',
+        'reminders_allowed' => 'reminders_allowed',
     ];
 
     public function __construct(
@@ -45,6 +47,7 @@ class PatientService
         private readonly PatientChangeRepository $changes,
         private readonly DuplicateRepository $duplicates,
         private readonly GpSurgeryService $surgeries,
+        private readonly ReminderStops $reminders,
     ) {}
 
     /** @return LengthAwarePaginator<int, Patient> */
@@ -84,9 +87,7 @@ class PatientService
     /** @return list<string> The main record first, then the records linked to it. */
     public function profileIds(string $id): array
     {
-        $patient = $this->mainRecord($id);
-
-        return [$patient->id, ...$patient->linkedRecords()->pluck('id')];
+        return $this->mainRecord($id)->recordIds();
     }
 
     /**
@@ -174,6 +175,11 @@ class PatientService
                 $this->saveChanges($patient, $user, ChangeSource::ChangeStatus, [
                     'status' => [$old->label(), $status->label()],
                 ]);
+
+                // PAT-37: making the patient active again does not bring them back.
+                if ($status === PatientStatus::Inactive) {
+                    $this->reminders->closeForInactive($patient->recordIds(), $user);
+                }
             }
 
             return $patient;
@@ -263,11 +269,12 @@ class PatientService
     }
 
     /** The history keeps names, because a surgery can be renamed later. */
-    private function historyValue(string $column, #[\SensitiveParameter] ?string $value): ?string
+    private function historyValue(string $column, #[\SensitiveParameter] string|int|bool|null $value): ?string
     {
         return match ($column) {
             'gp_surgery_id' => $this->surgeries->surgeryName($value),
             'gp_id' => $this->surgeries->gpName($value),
+            'reminders_allowed' => $value ? 'Yes' : 'No',
             default => $value,
         };
     }

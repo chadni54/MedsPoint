@@ -28,6 +28,12 @@ class OrderItem extends Model
         ];
     }
 
+    /** @return BelongsTo<Order, $this> */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+
     /** @return BelongsTo<Medicine, $this> Only for the stock. The name comes from the copy. */
     public function medicine(): BelongsTo
     {

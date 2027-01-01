@@ -112,6 +112,9 @@ Creates a Pending request. If the medicines end in different weeks, each group g
 | `items.*.quantity` | integer | yes | 1 to 10000 |
 | `for_sending` | boolean | no | `true` also requires the fields marked "to send". Use it before `/send` |
 | `allow_repeats` | boolean | no | `true` saves although another open request asks for the same medicine |
+| `reminder_id` | string | no | uuid of a confirmed [reminder](Reminders.md) of this patient. It sets `source` to `reminder` |
+
+Saving a request ends the open reminders for the same medicines: the patient has ordered.
 
 **Response `201`**: `data.gp_requests` is a list of saved requests.
 
@@ -119,6 +122,8 @@ Creates a Pending request. If the medicines end in different weeks, each group g
 
 - `PATIENT_INACTIVE`: make the patient active first.
 - `PATIENT_ERD`: an eRD patient needs no GP request.
+- `REMINDER_NOT_CONFIRMED`: record the patient's reply on the reminder first.
+- `REMINDER_HAS_GP_REQUEST`: a request was already created from this reminder.
 - `MEDICINE_ALREADY_REQUESTED`: only a warning. Send the same input with `allow_repeats` to continue.
 
 ```json
@@ -205,6 +210,7 @@ Returns one request.
       "patient_told_at": null,
       "patient_told_by": null,
       "previous_request": null,
+      "reminder_id": null,
       "copies": [],
       "order": null
     }
@@ -213,6 +219,8 @@ Returns one request.
 ```
 
 - `review_was_due_on` is the review date of the patient when it has passed and the request can still be sent.
+- `send_from` is the first reminder date of these medicines. Without a reminder, it comes from the general reminder settings.
+- `reminder_id` is the reminder that the request was created from.
 - `is_too_early` means that today is before `send_from`. Neither warning stops a send.
 - `copies` are new requests for the rejected medicines.
 - `order` is as in the list.

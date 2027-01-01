@@ -82,7 +82,7 @@ This module reads from modules that may not exist yet. Do not create stand-in ta
 | Patients, GP surgeries, GPs (`patients-module`) | everything | Build it first |
 | Medicines | choosing a medicine, strength and unit: GP-14, 17 | Requests cannot be created. Ask the user how to continue |
 | Orders | end dates (GP-20, 47 to 50), the synchronisation flag (GP-51 to 54), Enter order (GP-41, 42, 45) | Treat end dates as unknown: one group, no Too early warning. Leave the flag out |
-| Reminders | first reminder date (GP-20), GP-09 and GP-15 | Leave these out |
+| Reminders | first reminder date (GP-20), GP-09 and GP-15 | Built on 1 January 2027 |
 | nhs.net account | real sending: GP-22, 25 | Build and test with `Mail::fake()`. Never say that sending works until it has been tried with the real account |
 
 List what is left out in the summary, with its GP IDs.

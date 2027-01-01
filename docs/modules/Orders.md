@@ -106,6 +106,7 @@ Returns one order.
       "prescription_date": "2026-12-22",
       "prescription_type": "repeat",
       "set_reminder": true,
+      "reminders": [{ "id": "019b7400-0000-7000-8000-000000000060", "status": "scheduled", "next_reminder_on": "2027-01-12" }],
       "note": null,
       "items": [
         {
@@ -136,6 +137,7 @@ Returns one order.
 ```
 
 - `shortages` has a row for each medicine without enough stock: `{ "medicine": "Lansoprazole 30 mg", "needed": 28, "in_stock": 10 }`.
+- `reminders` are the [reminders](Reminders.md) of this order. It is empty for people without `reminders.view`. `next_reminder_on` is `null` when no message is planned.
 - `stock_left` is the stock just after this order took its quantity.
 
 **Errors:** `401`, `403`, `404`.
@@ -191,7 +193,7 @@ Enters an order. The server works out the end dates: the start date is day 1.
 | `gp_request_id` | string | for `medspoint_repeat` | uuid of an approved request of this patient without an order. Refused for the other ways |
 | `prescription_date` | string | yes | `YYYY-MM-DD`, not in the future |
 | `prescription_type` | string | yes | `one_off` or `repeat`. `erd` only, and always, with `erd_batch` |
-| `set_reminder` | boolean | yes | saved for the Reminders module. Always `false` for eRD |
+| `set_reminder` | boolean | yes | `true` plans the reminders of a `repeat` order when it is saved, and is refused for `one_off`. Always `false` for eRD |
 | `note` | string | no | max 500 |
 | `items` | array | yes | 1 to 50 medicines, each only once |
 | `items.*.medicine_id` | string | yes | uuid of an active medicine. With a GP request, one that the GP approved |
@@ -217,7 +219,7 @@ Enters an order. The server works out the end dates: the start date is day 1.
 
 ### PATCH /api/v1/orders/{order}
 
-Changes an order that is still `received`. Send every field of `POST /api/v1/orders`, not only the changed ones, because the fields depend on each other. An order keeps its own GP and medicines, also when they became inactive.
+Changes an order that is still `received`. Its reminders change with it. Send every field of `POST /api/v1/orders`, not only the changed ones, because the fields depend on each other. An order keeps its own GP and medicines, also when they became inactive.
 
 **Access:** staff session with `orders.edit`. **Rate limit:** 60 per minute.
 

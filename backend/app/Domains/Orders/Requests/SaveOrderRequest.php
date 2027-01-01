@@ -129,6 +129,11 @@ class SaveOrderRequest extends FormRequest
                     : [];
             }
 
+            // REM-02: only a Repeat order gets a reminder.
+            if ($isFine('prescription_type', 'set_reminder') && $this->boolean('set_reminder') && $this->input('prescription_type') === PrescriptionType::OneOff->value) {
+                $problems['prescription_type'] = 'Choose Repeat, or untick the next reminder.';
+            }
+
             foreach ($problems as $field => $message) {
                 $validator->errors()->add($field, $message);
             }

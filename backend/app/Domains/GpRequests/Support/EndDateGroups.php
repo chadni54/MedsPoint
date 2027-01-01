@@ -43,9 +43,10 @@ class EndDateGroups
      * The end date of the request and the day its reorder window opens.
      *
      * @param  list<array{due_date: ?string}>  $rows
+     * @param  int  $daysBefore  When the first reminder for this supply goes. See ReorderWindow.
      * @return array{due_date: ?string, send_from: ?string}
      */
-    public static function window(array $rows): array
+    public static function window(array $rows, int $daysBefore): array
     {
         $dates = array_filter(array_column($rows, 'due_date'));
 
@@ -58,7 +59,7 @@ class EndDateGroups
         // "10 days before" counts the end date itself: 15 January gives 6 January.
         return [
             'due_date' => $first,
-            'send_from' => self::move($first, -(config('gp_requests.grouping.reminder_days_before') - 1)),
+            'send_from' => self::move($first, 1 - $daysBefore),
         ];
     }
 

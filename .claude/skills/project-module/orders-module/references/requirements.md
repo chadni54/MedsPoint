@@ -139,7 +139,7 @@ Quantity and days of supply are separate: 60 tablets can last 30 days. Do not wo
 | OR-22 | Set the next reminder: the first reminder date and days left show under the box | W |
 | OR-23 | New from GP starts without a reminder. Staff tick it if the GP made it a repeat | W |
 | OR-24 | An eRD order gets no reminder. The box cannot be ticked | W/N, locking it is proposed |
-| OR-25 | Medicines that end more than 7 days apart get their own reminder | W |
+| OR-25 | Medicines that end 7 days or more apart get their own reminder (open point B8) | W |
 | OR-26 | On save, the system creates the order ID, such as ORD-1256, and the order is received | W |
 | OR-27 | The order opens with a confirmation and the next step, Start dispensing | W |
 | OR-28 | If two people edit the same order, the second to save is asked to reload first | N |

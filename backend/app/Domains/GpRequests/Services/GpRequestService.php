@@ -4,6 +4,7 @@ namespace App\Domains\GpRequests\Services;
 
 use App\Domains\GpRequests\Enums\ItemDecision;
 use App\Domains\GpRequests\Enums\RequestEventType;
+use App\Domains\GpRequests\Enums\RequestSource;
 use App\Domains\GpRequests\Enums\RequestStatus;
 use App\Domains\GpRequests\Models\GpRequest;
 use App\Domains\GpRequests\Models\GpRequestItem;
@@ -14,6 +15,8 @@ use App\Domains\GpRequests\Support\GpRequestFilters;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\GpSurgeryService;
 use App\Domains\Patients\Services\PatientService;
+use App\Domains\Reminders\Services\ReminderLookup;
+use App\Domains\Reminders\Services\ReminderStops;
 use App\Models\User;
 use App\Shared\Exceptions\ApiException;
 use App\Shared\Support\NumberSequence;
@@ -36,6 +39,9 @@ class GpRequestService
         private readonly RequestMedicines $medicines,
         private readonly PatientService $patients,
         private readonly GpSurgeryService $surgeries,
+        private readonly ReorderWindow $window,
+        private readonly ReminderLookup $reminders,
+        private readonly ReminderStops $reminderStops,
     ) {}
 
     /** @return LengthAwarePaginator<int, GpRequest> */
@@ -80,8 +86,14 @@ class GpRequestService
 
             $selection = $this->surgeries->checkSelection($input['gp_surgery_id'], $input['gp_id'] ?? null);
 
+            // GP-09, REM-39: the next step of a reminder that the patient confirmed.
+            $reminder = isset($input['reminder_id'])
+                ? $this->reminders->lockForGpRequest($input['reminder_id'], $patient->recordIds())
+                : null;
+
             return $this->savePending($patient, $rows, [
                 ...Arr::only($input, self::FIELDS),
+                ...$reminder === null ? [] : ['reminder_id' => $reminder->id, 'source' => RequestSource::Reminder],
                 ...$selection,
                 'gp_email' => $input['gp_email'] ?? $this->surgeries->surgeryEmail($selection['gp_surgery_id']),
             ], $user);
@@ -158,6 +170,10 @@ class GpRequestService
                 $this->events->record($request, RequestEventType::Edited, $user, $changes);
             }
 
+            if (isset($changes['items'])) {
+                $this->reminderStops->endOrdered($request->patient->recordIds(), $request->items()->pluck('medicine_key')->all(), $user);
+            }
+
             return $request;
         });
     }
@@ -199,7 +215,7 @@ class GpRequestService
             $number = NumberSequence::next('gp_requests');
             $request = $this->requests->create([
                 ...$attributes,
-                ...EndDateGroups::window($group),
+                ...$this->window->of($patient, $group),
                 'code_number' => $number,
                 'request_code' => sprintf('GPR-%04d', $number),
                 'patient_id' => $patient->id,
@@ -211,6 +227,9 @@ class GpRequestService
             $this->events->record($request, RequestEventType::Created, $user, ['items' => $this->summary($group)]);
             $saved[] = $request;
         }
+
+        // REM-45: the patient has ordered, so no more reminders for these medicines.
+        $this->reminderStops->endOrdered($patient->recordIds(), array_column($rows, 'medicine_key'), $user);
 
         return $saved;
     }
@@ -277,7 +296,7 @@ class GpRequestService
         }
 
         $this->requests->replaceItems($request, $rows);
-        $request->forceFill(EndDateGroups::window($rows));
+        $request->forceFill($this->window->of($patient, $rows));
 
         return ['items' => [$before, $after]];
     }

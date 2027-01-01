@@ -74,7 +74,8 @@
         </p>
         <p class="mt-1">Prescription type: {{ PRESCRIPTION_TYPES[patient.prescription_type] }}</p>
         <p class="mt-1">Next GP review: {{ patient.next_gp_review ? formatDate(patient.next_gp_review) : '—' }}</p>
-        <p class="mt-1">Messages: SMS, then email</p>
+        <p class="mt-1">Delivery messages: SMS, then email</p>
+        <p class="mt-1">Medicine reminders: {{ patient.reminders_allowed ? 'By email' : 'None, the patient asked for no reminders' }}</p>
         <p v-if="patient.delivery_note" class="mt-1 break-words">Delivery note: {{ patient.delivery_note }}</p>
         <p class="mt-1 text-slate-600">Added by {{ patient.created_by }}, {{ formatDayOf(patient.created_at) }}</p>
       </section>
@@ -127,6 +128,7 @@
           <template v-if="!hasAddress">Add an address before you create a delivery request.</template>
         </template>
       </PatientOrders>
+      <PatientReminders v-else-if="openTab === 'reminders'" :key="patient.id" :patient="patient" />
       <!-- Each module replaces its empty text with its own list. -->
       <div v-else class="card px-6 py-10 text-center">
         <p class="font-semibold">{{ currentTab.empty }}</p>
@@ -163,6 +165,7 @@ import StatusDialog from '@/modules/patients/components/StatusDialog.vue';
 import { usePatient } from '@/modules/patients/composables';
 import { INACTIVE, PRESCRIPTION_TYPES, addressLine, requestRefusal } from '@/modules/patients/labels';
 import { patientService } from '@/modules/patients/services/patientService';
+import PatientReminders from '@/modules/reminders/components/PatientReminders.vue';
 import { useFlashStore } from '@/stores/flash';
 import { formatDate, formatDayOf, formatMobile, formatNhsNumber } from '@/utils/format';
 
@@ -171,7 +174,7 @@ const ALL_TABS = [
   { id: 'orders', label: 'Orders', permission: 'orders.view' },
   { id: 'deliveries', label: 'Deliveries', empty: 'No deliveries yet' },
   { id: 'gp-requests', label: 'GP requests', permission: 'gp_requests.view' },
-  { id: 'reminders', label: 'Reminders', empty: 'No reminders yet' },
+  { id: 'reminders', label: 'Reminders', permission: 'reminders.view' },
   { id: 'messages', label: 'Messages', empty: 'No messages yet' },
   { id: 'changes', label: 'Change history' },
 ];

@@ -79,6 +79,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('order-writes', fn (Request $request) => Limit::perMinute(config('orders.limits.writes_per_minute'))
             ->by($request->user()->id));
 
+        RateLimiter::for('reminder-writes', fn (Request $request) => Limit::perMinute(config('reminders.limits.writes_per_minute'))
+            ->by($request->user()->id));
+
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinutes(
             config('authentication.reset_link.address_minutes'),
             config('authentication.reset_link.address_max_requests'),

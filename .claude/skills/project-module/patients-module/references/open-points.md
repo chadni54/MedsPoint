@@ -23,7 +23,7 @@ The SRS says it was checked against "V2", but some of its text matches the older
 
 | # | Point | Older PDF | v2 PDF | Use for now | Decision |
 | --- | --- | --- | --- | --- | --- |
-| B1 | Next reminder for eRD patients | A date | A dash | A dash. The SRS rules out reminders only for One-off, so confirm it | 31 Dec 2026: a dash for everybody until the Reminders module exists |
+| B1 | Next reminder for eRD patients | A date | A dash | A dash. The SRS rules out reminders only for One-off, so confirm it | 31 Dec 2026: a dash for everybody until the Reminders module exists. 1 Jan 2027: built, eRD patients get a dash |
 | B2 | Email hint | "Used if SMS cannot be sent", as in the SRS | "For reminders and messages" | v2 | 31 Dec 2026: v2 |
 | B3 | "Order from" value | Phone | "Pharmacy staff" on 14, 15 and 17, still "Phone" on 23 to 25 | Decide in the Orders module | 31 Dec 2026: "Pharmacy staff" everywhere, as on the Orders wireframes. The client has not confirmed it |
 | B4 | Channel of the ORD-1190 reminder on 19 | SMS | Email | v2, which matches screen 18. The SRS lists this as open, but v2 has fixed it | |

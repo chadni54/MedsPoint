@@ -7,18 +7,22 @@ use App\Domains\Orders\Enums\OrderTab;
 use App\Domains\Orders\Models\Order;
 use App\Domains\Orders\Models\OrderItem;
 use App\Domains\Orders\Support\OrderFilters;
+use App\Domains\Patients\Enums\PrescriptionType;
 use App\Domains\Patients\Support\PatientNameSearch;
 use App\Shared\Support\LikeSearch;
 use App\Shared\Support\UkDate;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Str;
 
 /** There is no delete method on purpose: orders are kept. */
 class OrderRepository
 {
-    private const DETAILS = ['items.medicine', 'patient.mainRecord', 'surgery', 'gp', 'gpRequest', 'events.doneBy'];
+    private const DETAILS = ['items.medicine', 'patient.mainRecord', 'surgery', 'gp', 'gpRequest', 'events.doneBy', 'reminders.times'];
 
     /**
      * @param  ?list<string>  $patientIds
@@ -101,6 +105,62 @@ class OrderRepository
             ->selectRaw('order_items.medicine_id, max(order_items.ends_on) as last_day')
             ->pluck('last_day', 'medicine_id')
             ->all();
+    }
+
+    /**
+     * @param  list<string>  $patientIds
+     * @param  list<string>  $medicineKeys
+     * @param  ?Order  $own  Only orders entered after this one count.
+     * @param  CarbonInterface  $since  Used when there is no such order.
+     * @return array<string, string> Medicine key => order ID.
+     */
+    public function newerWith(array $patientIds, array $medicineKeys, ?Order $own, CarbonInterface $since): array
+    {
+        return OrderItem::query()
+            ->whereIn('medicine_key', $medicineKeys)
+            ->whereIn('order_id', Order::query()
+                ->select('id')
+                ->whereIn('patient_id', $patientIds)
+                ->where('status', '!=', OrderStatus::Failed)
+                ->when($own, fn (Builder $query) => $query->where('order_number', '>', $own->order_number))
+                ->when($own === null, fn (Builder $query) => $query->where('created_at', '>', $since)))
+            ->pluck('order_id', 'medicine_key')
+            ->all();
+    }
+
+    /**
+     * @param  list<string>  $patientIds
+     * @return Collection<int, OrderItem> The newest supply of each medicine, newest order first.
+     */
+    public function lastItems(array $patientIds): Collection
+    {
+        return OrderItem::query()
+            ->select('order_items.*')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereIn('orders.patient_id', $patientIds)
+            ->where('orders.status', '!=', OrderStatus::Failed->value)
+            ->orderByDesc('orders.order_number')
+            ->orderBy('order_items.position')
+            ->with('order')
+            ->get()
+            ->unique('medicine_id')
+            ->values();
+    }
+
+    /**
+     * Repeat orders with a supply that has not ended, for which staff wanted a reminder.
+     *
+     * @return LazyCollection<int, Order>
+     */
+    public function currentRepeats(): LazyCollection
+    {
+        return Order::query()
+            ->where('prescription_type', PrescriptionType::Repeat)
+            ->where('set_reminder', true)
+            ->where('status', '!=', OrderStatus::Failed)
+            ->whereHas('items', fn (Builder $items) => $items->where('ends_on', '>=', UkDate::today()))
+            ->with(['items', 'patient.mainRecord'])
+            ->lazyById(200, 'order_number');
     }
 
     /**

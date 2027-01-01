@@ -17,8 +17,6 @@ return [
     'grouping' => [
         // The first end date and the next 6 days go in one request.
         'days' => 7,
-        // Becomes a setting of the Reminders module. The count includes the end date.
-        'reminder_days_before' => 10,
     ],
 
     'items' => [
@@ -35,11 +33,6 @@ return [
         // A send that has no result after this time is given up, for example because no queue
         // worker is running. Staff can then send again.
         'give_up_minutes' => 30,
-    ],
-
-    'pharmacy' => [
-        'name' => env('PHARMACY_NAME', 'Medspoint Pharmacy'),
-        'phone' => env('PHARMACY_PHONE'),
     ],
 
     'limits' => [

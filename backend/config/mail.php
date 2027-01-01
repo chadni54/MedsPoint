@@ -65,6 +65,19 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        // Reminders to patients. Separate from nhsmail, which is only for emails to GPs.
+        'reminders' => [
+            'transport' => 'smtp',
+            'scheme' => 'smtp',
+            'host' => env('REMINDERS_MAIL_HOST'),
+            'port' => env('REMINDERS_MAIL_PORT', 587),
+            'username' => env('REMINDERS_MAIL_USERNAME'),
+            'password' => env('REMINDERS_MAIL_PASSWORD'),
+            'require_tls' => true,
+            'timeout' => 20,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],

@@ -60,6 +60,7 @@ class GpRequestResource extends JsonResource
             'decided_by' => $this->decidedBy?->full_name,
             'patient_told_at' => $this->patient_told_at?->toIso8601String(),
             'patient_told_by' => $this->patientToldBy?->full_name,
+            'reminder_id' => $this->reminder_id,
             'order' => $this->order?->only(['id', 'order_code']),
             'previous_request' => $this->previousRequest?->only(['id', 'request_code']),
             'copies' => $this->copies->map->only(['id', 'request_code']),

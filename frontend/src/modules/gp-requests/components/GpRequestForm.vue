@@ -118,6 +118,8 @@ const props = defineProps({
   request: { type: Object, default: null },
   defaults: { type: Object, default: () => ({}) },
   reviewWasDueOn: { type: String, default: null },
+  // The confirmed reminder that this new request follows.
+  reminderId: { type: String, default: null },
 });
 
 const router = useRouter();
@@ -133,8 +135,8 @@ const form = reactive({
   gp_id: start.gp?.id ?? '',
   gp_email: start.gp_email ?? '',
   message_to_gp: start.message_to_gp ?? '',
-  items: props.request
-    ? props.request.items.map((item) => newRow({ name: item.medicine_name, medicine_id: item.medicine_id, quantity: String(item.quantity) }))
+  items: start.items?.length
+    ? start.items.map((item) => newRow({ name: item.medicine_name, medicine_id: item.medicine_id, quantity: String(item.quantity ?? '') }))
     : [emptyRow()],
 });
 const { allowLeaving } = useUnsavedChanges(form);
@@ -179,7 +181,11 @@ async function saveOnServer() {
       const { data } = await gpRequestService.update(saved.value.id, { ...payload, version: saved.value.version });
       saved.value = { ...saved.value, ...data.data.gp_request };
     } else {
-      const { data } = await gpRequestService.create({ ...payload, patient_id: props.patient.id });
+      const { data } = await gpRequestService.create({
+        ...payload,
+        patient_id: props.patient.id,
+        ...(props.reminderId ? { reminder_id: props.reminderId } : {}),
+      });
       const created = data.data.gp_requests;
       if (created.length > 1) {
         allowLeaving();

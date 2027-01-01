@@ -23,7 +23,7 @@ class GpRequestEmail extends Mailable
         $from = config('gp_requests.email.from_address');
 
         return new Envelope(
-            from: $from ? new Address($from, config('gp_requests.pharmacy.name')) : null,
+            from: $from ? new Address($from, config('pharmacy.name')) : null,
             // No patient details: a subject is shown in many places.
             subject: "Repeat prescription request {$this->requestCode}",
         );
@@ -37,7 +37,7 @@ class GpRequestEmail extends Mailable
     /** The exact text of the email. It is saved with the send and never built again. */
     public static function textFor(GpRequest $request, #[\SensitiveParameter] Patient $patient): string
     {
-        $pharmacy = config('gp_requests.pharmacy');
+        $pharmacy = config('pharmacy');
         $medicines = $request->items
             ->map(fn (GpRequestItem $item) => "{$item->label()}, {$item->quantityLabel()}")
             ->join('. ');

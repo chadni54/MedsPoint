@@ -11,6 +11,7 @@ use App\Domains\Orders\Models\Order;
 use App\Domains\Patients\Models\Gp;
 use App\Domains\Patients\Models\GpSurgery;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Reminders\Models\Reminder;
 use App\Models\User;
 use App\Shared\Support\UkDate;
 use Illuminate\Database\Eloquent\Collection;
@@ -79,6 +80,12 @@ class GpRequest extends Model
     public function approvedItems(): Collection
     {
         return $this->items->filter(fn (GpRequestItem $item) => $item->decision === ItemDecision::Approved)->values();
+    }
+
+    /** @return BelongsTo<Reminder, $this> The reminder that it was created from. */
+    public function reminder(): BelongsTo
+    {
+        return $this->belongsTo(Reminder::class);
     }
 
     /** @return HasMany<GpRequestSend, $this> Newest first. */

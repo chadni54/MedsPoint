@@ -48,7 +48,10 @@ class SaveGpRequestRequest extends FormRequest
 
         return [
             ...$isNew
-                ? ['patient_id' => ['bail', 'required', 'string', 'uuid']]
+                ? [
+                    'patient_id' => ['bail', 'required', 'string', 'uuid'],
+                    'reminder_id' => ['bail', 'nullable', 'string', 'uuid'],
+                ]
                 : ['version' => ['bail', 'required', 'integer', 'min:1']],
             'for_sending' => ['boolean'],
             'allow_repeats' => ['boolean'],
@@ -86,6 +89,7 @@ class SaveGpRequestRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'reminder_id.*' => 'Open the reminder again, and create the request from there.',
             'source.*' => 'Choose where the order came from.',
             'send_method.*' => 'Choose how to send the request.',
             'gp_surgery_id.*' => 'Select the GP surgery.',

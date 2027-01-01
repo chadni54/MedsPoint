@@ -67,6 +67,10 @@
           <p v-if="order.gp_surgery" class="mt-1"><template v-if="order.gp">{{ order.gp.full_name }} · </template>{{ order.gp_surgery.name }}</p>
           <p class="mt-1">{{ typeAndSupply(order) }}</p>
           <p v-if="order.note" class="mt-1">Note: {{ order.note }}</p>
+          <p v-for="reminder in order.reminders" :key="reminder.id" class="mt-1">
+            {{ reminder.next_reminder_on ? `Next reminder: ${formatDate(reminder.next_reminder_on)}` : `Reminder: ${REMINDER_STATUSES[reminder.status]}` }} ·
+            <RouterLink :to="{ name: 'reminder', params: { id: reminder.id } }" class="text-link">View reminder</RouterLink>
+          </p>
         </section>
 
         <section class="min-w-0 md:col-span-2">
@@ -122,6 +126,7 @@ import OrderStatus from '@/modules/orders/components/OrderStatus.vue';
 import { useOrder } from '@/modules/orders/composables';
 import { origin, typeAndSupply } from '@/modules/orders/labels';
 import { orderService } from '@/modules/orders/services/orderService';
+import { STATUSES as REMINDER_STATUSES } from '@/modules/reminders/labels';
 import { useFlashStore } from '@/stores/flash';
 import { formatDate, formatDateTime, formatDayOf, formatMobile, formatNhsNumber } from '@/utils/format';
 

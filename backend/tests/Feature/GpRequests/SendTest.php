@@ -22,7 +22,7 @@ class SendTest extends GpRequestsTestCase
     /** GP-22, GP-28, GP-32 */
     public function test_sends_the_email_and_keeps_its_exact_text(): void
     {
-        config(['gp_requests.pharmacy' => ['name' => 'Medspoint & Co', 'phone' => '0161 496 0000']]);
+        config(['pharmacy' => ['name' => 'Medspoint & Co', 'phone' => '0161 496 0000']]);
         $folicAcid = Medicine::factory()->create(['name' => 'Folic acid', 'strength' => '5 mg']);
         $request = $this->newRequest(['items' => [$this->item($this->medicine), $this->item($folicAcid)], 'message_to_gp' => 'Runs out <soon>']);
 

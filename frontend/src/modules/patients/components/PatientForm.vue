@@ -101,6 +101,11 @@
             :error="errors.delivery_note?.[0]"
           />
         </div>
+        <label class="mt-5 flex cursor-pointer items-start gap-2.5 text-sm">
+          <input v-model="form.reminders_allowed" type="checkbox" class="mt-0.5 h-4.5 w-4.5 accent-brand-600" />
+          <span>Send medicine reminders by email<span class="block text-slate-600">Untick this when the patient asks for no reminders. Staff then call the patient.</span></span>
+        </label>
+        <FieldError :message="errors.reminders_allowed?.[0]" />
       </fieldset>
     </div>
     <div class="flex justify-end gap-3 border-t border-slate-200 p-6">
@@ -154,6 +159,7 @@ const form = reactive({
   next_gp_review: props.patient?.next_gp_review ?? '',
   rxweb_reference: props.patient?.rxweb_reference ?? '',
   delivery_note: props.patient?.delivery_note ?? '',
+  reminders_allowed: props.patient?.reminders_allowed ?? true,
 });
 
 const nhsNumberIsLocked = computed(() => props.patient !== null && !authStore.can('patients.view_nhs_number'));

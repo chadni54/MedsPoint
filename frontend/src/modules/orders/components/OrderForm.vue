@@ -74,14 +74,16 @@ import FormInput from '@/components/ui/FormInput.vue';
 import FormSelect from '@/components/ui/FormSelect.vue';
 import { useFormSubmit } from '@/composables/useFormSubmit';
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges';
+import { useAuthStore } from '@/modules/authentication/stores/auth';
 import { todayInUk } from '@/modules/gp-requests/labels';
 import { medicineService } from '@/modules/medicines/services/medicineService';
 import OrderMedicineRows, { emptyRow, rowOf } from '@/modules/orders/components/OrderMedicineRows.vue';
 import PatientPicker from '@/modules/orders/components/PatientPicker.vue';
-import { ENTRY_WAYS, SOURCES } from '@/modules/orders/labels';
+import { ENTRY_WAYS, SOURCES, endsOn } from '@/modules/orders/labels';
 import { orderService } from '@/modules/orders/services/orderService';
 import { PRESCRIPTION_TYPES } from '@/modules/patients/labels';
 import { gpSurgeryService } from '@/modules/patients/services/patientService';
+import { useReminderPreview } from '@/modules/reminders/composables';
 import { useFlashStore } from '@/stores/flash';
 import { formatDate } from '@/utils/format';
 
@@ -94,6 +96,7 @@ const props = defineProps({
 });
 
 const router = useRouter();
+const authStore = useAuthStore();
 const flash = useFlashStore();
 const formElement = ref(null);
 
@@ -122,8 +125,22 @@ const isErd = computed(() => isGpRepeat.value && form.source === 'erd_batch');
 
 const reminderHint = computed(() => {
   if (isErd.value) return 'eRD patients get no reminder';
-  if (isNew.value && !form.set_reminder) return 'Tick this if the GP made it a repeat';
-  return 'Your choice is saved with the order. Medspoint does not send reminders yet.';
+  if (!form.set_reminder) return isNew.value ? 'Tick this if the GP made it a repeat' : 'No reminder is sent for this order';
+  if (form.prescription_type === 'one_off') return 'Choose Repeat as the prescription type, or untick this';
+  if (!preview.value) return 'The dates come from the Reminder settings';
+  if (!preview.value.is_setup_complete) return 'Not created until the Reminder settings are complete';
+
+  const dates = preview.value.reminders.flatMap(({ times }) => times.map((time) => time.sends_on).filter(Boolean)).sort();
+  return dates.length ? `First email on ${formatDate(dates[0])}` : 'No reminder: the medicine ends before a message could go';
+});
+
+// Only the rows that are filled in. The server works out the dates.
+const { preview } = useReminderPreview(() => {
+  const medicines = form.items
+    .filter((row) => endsOn(row.start_date, row.days_of_supply) && Number(row.days_of_supply) <= 366)
+    .map((row) => ({ start_date: row.start_date, days_of_supply: row.days_of_supply }));
+
+  return form.set_reminder && medicines.length && authStore.can('reminders.edit') ? { medicines } : null;
 });
 
 function chooseWay(way) {

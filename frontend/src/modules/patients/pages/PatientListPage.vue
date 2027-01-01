@@ -67,8 +67,7 @@
           <td class="whitespace-nowrap">{{ formatMobile(patient.mobile) }}</td>
           <td>{{ patient.gp?.full_name ?? patient.gp_surgery.name }}</td>
           <td>{{ PRESCRIPTION_TYPES[patient.prescription_type] }}</td>
-          <!-- PAT-09: the date comes from the Reminders module, which is not built yet. -->
-          <td>—</td>
+          <td class="whitespace-nowrap">{{ patient.next_reminder_on ? formatDate(patient.next_reminder_on) : '—' }}</td>
           <td><StatusBadge :status="patient.status" /></td>
           <td><ActionsMenu :patient="patient" @change-status="statusPatient = patient" /></td>
         </tr>
@@ -108,7 +107,7 @@ import StatusDialog from '@/modules/patients/components/StatusDialog.vue';
 import { PRESCRIPTION_TYPES, STATUSES } from '@/modules/patients/labels';
 import { gpSurgeryService, patientService } from '@/modules/patients/services/patientService';
 import { usePatientListStore } from '@/modules/patients/stores/patientList';
-import { formatMobile, formatNhsNumber } from '@/utils/format';
+import { formatDate, formatMobile, formatNhsNumber } from '@/utils/format';
 
 const COLUMNS = ['Patient ID', 'Name', 'NHS number', 'Contact number', 'GP', 'Prescription type', 'Next reminder', 'Status', 'Action'];
 const FILTER = 'h-11 max-w-56 cursor-pointer rounded-md border border-slate-500 bg-white px-3 text-sm focus:outline-2 focus:outline-brand-600';

@@ -12,6 +12,7 @@ use App\Domains\Orders\Repositories\OrderEventRepository;
 use App\Domains\Orders\Repositories\OrderRepository;
 use App\Domains\Orders\Support\OrderFilters;
 use App\Domains\Patients\Services\PatientService;
+use App\Domains\Reminders\Services\ReminderPlanner;
 use App\Models\User;
 use App\Shared\Support\NumberSequence;
 use BackedEnum;
@@ -37,6 +38,7 @@ class OrderService
         private readonly OrderMedicines $medicines,
         private readonly OrderFormCheck $check,
         private readonly PatientService $patients,
+        private readonly ReminderPlanner $reminders,
     ) {}
 
     /** @return LengthAwarePaginator<int, Order> */
@@ -86,6 +88,7 @@ class OrderService
             ], $rows);
 
             $this->events->record($order, OrderEventType::Received, $user, ['items' => $this->medicines->summary($rows)]);
+            $this->reminders->orderSaved($order, $user);
 
             return $order;
         }, OrderAccess::TRIES));
@@ -120,6 +123,11 @@ class OrderService
             if ($changes !== []) {
                 $this->access->save($order);
                 $this->events->record($order, OrderEventType::Edited, $user, $changes);
+            }
+
+            // Another note must not change a reminder that staff changed by hand.
+            if (Arr::hasAny($changes, ['patient_id', 'prescription_type', 'set_reminder', 'items'])) {
+                $this->reminders->orderEdited($order, Arr::hasAny($changes, ['prescription_type', 'set_reminder']), $user);
             }
 
             return $order;

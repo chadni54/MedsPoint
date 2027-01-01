@@ -2,6 +2,7 @@
 
 namespace App\Domains\GpRequests\Repositories;
 
+use App\Domains\GpRequests\Enums\ItemDecision;
 use App\Domains\GpRequests\Enums\RequestStatus;
 use App\Domains\GpRequests\Models\GpRequest;
 use App\Domains\GpRequests\Models\GpRequestItem;
@@ -10,6 +11,7 @@ use App\Domains\Patients\Support\PatientNameSearch;
 use App\Shared\Support\LikeSearch;
 use App\Shared\Support\UkDate;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -120,6 +122,30 @@ class GpRequestRepository
             ->whereHas('items', fn (Builder $items) => $items->whereIn('medicine_key', $medicineKeys))
             ->orderBy('code_number')
             ->get();
+    }
+
+    /**
+     * @param  list<string>  $patientIds
+     * @param  list<string>  $medicineKeys
+     * @return array<string, string> Medicine key => request ID. See RequestLookup.
+     */
+    public function openWith(array $patientIds, array $medicineKeys, ?string $exceptId, CarbonInterface $since): array
+    {
+        return GpRequestItem::query()
+            ->whereIn('medicine_key', $medicineKeys)
+            ->where('decision', '!=', ItemDecision::Rejected)
+            ->whereIn('gp_request_id', GpRequest::query()
+                ->select('id')
+                ->whereIn('patient_id', $patientIds)
+                ->when($exceptId, fn (Builder $query, string $id) => $query->whereKeyNot($id))
+                ->where(fn (Builder $either) => $either
+                    ->whereIn('status', RequestStatus::UNDECIDED)
+                    ->orWhere(fn (Builder $approved) => $approved
+                        ->whereIn('status', RequestStatus::WITH_APPROVAL)
+                        ->where('requested_at', '>=', $since)
+                        ->whereDoesntHave('order'))))
+            ->pluck('gp_request_id', 'medicine_key')
+            ->all();
     }
 
     /**

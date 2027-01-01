@@ -38,6 +38,7 @@ class Patient extends Model
         return [
             'prescription_type' => PrescriptionType::class,
             'status' => PatientStatus::class,
+            'reminders_allowed' => 'boolean',
         ];
     }
 
@@ -61,6 +62,14 @@ class Patient extends Model
     public function isLinked(): bool
     {
         return $this->linked_to_patient_id !== null;
+    }
+
+    /** @return list<string> The main record first, then the records linked to it. */
+    public function recordIds(): array
+    {
+        $main = $this->mainRecord ?? $this;
+
+        return [$main->id, ...$main->linkedRecords()->pluck('id')];
     }
 
     /** @return BelongsTo<GpSurgery, $this> */

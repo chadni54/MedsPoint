@@ -70,7 +70,7 @@
           <h2 class="font-semibold">GP and request</h2>
           <p class="mt-3"><template v-if="gpRequest.gp">{{ gpRequest.gp.full_name }} · </template>{{ gpRequest.gp_surgery.name }}</p>
           <p v-if="gpRequest.gp_email" class="mt-1">{{ gpRequest.gp_email }}</p>
-          <p class="mt-1">Order from: {{ SOURCES[gpRequest.source] ?? '—' }}</p>
+          <p class="mt-1">Order from: {{ SOURCES[gpRequest.source] ?? '—' }}<template v-if="gpRequest.reminder_id && authStore.can('reminders.view')"> · <RouterLink :to="{ name: 'reminder', params: { id: gpRequest.reminder_id } }" class="text-link">View reminder</RouterLink></template></p>
           <p v-if="gpRequest.message_to_gp" class="mt-1">Message: {{ gpRequest.message_to_gp }}</p>
         </section>
         <section class="min-w-0 md:col-span-2">

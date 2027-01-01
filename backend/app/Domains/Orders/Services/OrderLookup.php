@@ -2,11 +2,16 @@
 
 namespace App\Domains\Orders\Services;
 
+use App\Domains\Orders\Models\Order;
+use App\Domains\Orders\Models\OrderItem;
 use App\Domains\Orders\Repositories\OrderRepository;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\LazyCollection;
 
 /**
- * What the GP requests module needs to know about orders. It uses no other module, because
- * entering an order needs GP requests as well.
+ * What the GP requests and Reminders modules need to know about orders. It uses no other module,
+ * because entering an order needs both of them as well.
  */
 class OrderLookup
 {
@@ -25,5 +30,32 @@ class OrderLookup
     public function lastEndDates(array $patientIds, array $medicineIds): array
     {
         return $this->orders->lastEndDates($patientIds, $medicineIds);
+    }
+
+    /**
+     * @param  list<string>  $patientIds
+     * @param  list<string>  $medicineKeys
+     * @param  ?Order  $own  Only orders entered after this one count.
+     * @param  CarbonInterface  $since  Used when there is no such order.
+     * @return array<string, string> Medicine key => order ID.
+     */
+    public function newerWith(array $patientIds, array $medicineKeys, ?Order $own, CarbonInterface $since): array
+    {
+        return $this->orders->newerWith($patientIds, $medicineKeys, $own, $since);
+    }
+
+    /**
+     * @param  list<string>  $patientIds
+     * @return Collection<int, OrderItem> The newest supply of each medicine, newest order first.
+     */
+    public function lastItems(array $patientIds): Collection
+    {
+        return $this->orders->lastItems($patientIds);
+    }
+
+    /** @return LazyCollection<int, Order> Repeat orders whose supply has not ended. */
+    public function currentRepeats(): LazyCollection
+    {
+        return $this->orders->currentRepeats();
     }
 }

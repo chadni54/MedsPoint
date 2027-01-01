@@ -39,6 +39,7 @@ class PatientResource extends JsonResource
             'next_gp_review' => $patient->next_gp_review,
             'rxweb_reference' => $patient->rxweb_reference,
             'delivery_note' => $patient->delivery_note,
+            'reminders_allowed' => $patient->reminders_allowed,
             'status' => $patient->status->value,
             'version' => $patient->version,
             'created_by' => $patient->addedBy->full_name,

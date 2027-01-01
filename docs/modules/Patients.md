@@ -53,6 +53,7 @@ Lists patients in patient ID order, 25 on a page. Linked records are left out. I
         "gp": { "id": "019b7400-0000-7000-8000-000000000003", "full_name": "Dr. Test Example" },
         "prescription_type": "repeat",
         "status": "active",
+        "next_reminder_on": "2027-01-21",
         "has_address": true,
         "is_possible_duplicate": false
       }
@@ -62,7 +63,7 @@ Lists patients in patient ID order, 25 on a page. Linked records are left out. I
 }
 ```
 
-`gp` is `null` when only the surgery is known. `is_possible_duplicate` means that another record has the same mobile number, or the same name and postcode.
+`gp` is `null` when only the surgery is known. `next_reminder_on` is the date of the next planned [reminder](Reminders.md), or `null`. `is_possible_duplicate` means that another record has the same mobile number, or the same name and postcode.
 
 **Errors:** `401`, `403`, `422`.
 
@@ -175,6 +176,7 @@ Adds a patient with a primary address.
 | `next_gp_review` | string | no | `YYYY-MM-DD`, from 2000 to 2099 |
 | `rxweb_reference` | string | no | max 30 |
 | `delivery_note` | string | no | max 250. No medicine details: the rider sees it |
+| `reminders_allowed` | boolean | no | `false` when the patient asked for no medicine reminders. `true` without it |
 
 **Response `201`**: `data.patient` is a saved patient.
 
@@ -223,6 +225,7 @@ Returns one patient as one profile, with linked records and possible duplicates.
       "next_gp_review": "2027-03-15",
       "rxweb_reference": "RX-50001",
       "delivery_note": "Ring the side door bell",
+      "reminders_allowed": true,
       "status": "active",
       "version": 1,
       "created_by": "Example User",
@@ -274,7 +277,7 @@ The other fields and rules are the same as for adding a patient. In addition:
 
 ### POST /api/v1/patients/{patient}/deactivate
 
-Marks a patient inactive. New orders, GP requests and deliveries are then refused. Doing it twice changes nothing.
+Marks a patient inactive. New orders, GP requests and deliveries are then refused, and open reminders are closed. Doing it twice changes nothing.
 
 **Access:** staff session with `patients.change_status`. **Rate limit:** 30 per minute.
 
@@ -327,7 +330,7 @@ The change history of the patient and the records linked to it, newest first, 25
 }
 ```
 
-- `field`: `nhs_number`, `full_name`, `mobile`, `email`, `gp_surgery`, `gp`, `prescription_type`, `next_gp_review`, `rxweb_reference`, `delivery_note`, `address`, `postcode`, `address_label`, `delivery_address` (an address added or removed), `primary_address`, `status`, `linked_record`, `linked_to`
+- `field`: `nhs_number`, `full_name`, `mobile`, `email`, `gp_surgery`, `gp`, `prescription_type`, `next_gp_review`, `rxweb_reference`, `delivery_note`, `reminders_allowed` (`Yes` or `No`), `address`, `postcode`, `address_label`, `delivery_address` (an address added or removed), `primary_address`, `status`, `linked_record`, `linked_to`
 - `source`: `edit_patient`, `add_address`, `edit_address`, `remove_address`, `change_status`, `link_records`, `undo_link`
 - `changed_by` is `Patient` for a change made by the patient
 - `reference` is the delivery that a change belongs to, if any

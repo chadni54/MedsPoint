@@ -14,6 +14,7 @@ const FIELDS = {
   next_gp_review: 'Next GP review',
   rxweb_reference: 'RXWeb patient reference',
   delivery_note: 'Delivery note for the rider',
+  reminders_allowed: 'Medicine reminders',
   address: 'Address',
   postcode: 'Postcode',
   address_label: 'Address label',

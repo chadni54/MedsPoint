@@ -11,6 +11,7 @@ use App\Domains\Patients\Enums\PrescriptionType;
 use App\Domains\Patients\Models\Gp;
 use App\Domains\Patients\Models\GpSurgery;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Reminders\Models\Reminder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -77,6 +78,12 @@ class Order extends Model
     public function events(): HasMany
     {
         return $this->hasMany(OrderEvent::class)->orderBy('id');
+    }
+
+    /** @return HasMany<Reminder, $this> The ones that end first come first. */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(Reminder::class)->orderBy('medicine_end_date')->orderBy('id');
     }
 
     /** The record to show: a linked record stands for its main one. */

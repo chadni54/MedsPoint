@@ -10,8 +10,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /** @mixin Patient */
 class PatientListResource extends JsonResource
 {
-    public function __construct(Patient $patient, private readonly bool $isPossibleDuplicate)
-    {
+    public function __construct(
+        Patient $patient,
+        private readonly bool $isPossibleDuplicate,
+        private readonly ?string $nextReminderOn,
+    ) {
         parent::__construct($patient);
     }
 
@@ -30,6 +33,7 @@ class PatientListResource extends JsonResource
             'gp' => $this->gp === null ? null : ['id' => $this->gp->id, 'full_name' => $this->gp->full_name],
             'prescription_type' => $this->prescription_type->value,
             'status' => $this->status->value,
+            'next_reminder_on' => $this->nextReminderOn,
             'has_address' => $this->addresses_exists,
             'is_possible_duplicate' => $this->isPossibleDuplicate,
         ];

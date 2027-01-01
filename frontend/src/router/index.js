@@ -9,6 +9,7 @@ import { gpRequestRoutes } from '@/modules/gp-requests/routes';
 import { medicineRoutes } from '@/modules/medicines/routes';
 import { orderRoutes } from '@/modules/orders/routes';
 import { patientRoutes } from '@/modules/patients/routes';
+import { reminderRoutes } from '@/modules/reminders/routes';
 import { setSessionEndedHandler } from '@/services/api';
 
 const router = createRouter({
@@ -72,6 +73,7 @@ const router = createRouter({
           meta: { title: 'My account' },
         },
         ...patientRoutes,
+        ...reminderRoutes,
         ...gpRequestRoutes,
         ...orderRoutes,
         ...medicineRoutes,

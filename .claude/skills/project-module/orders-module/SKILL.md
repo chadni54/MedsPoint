@@ -94,7 +94,7 @@ Do not create stand-in tables or sample rows for modules that do not exist yet.
 | Inventory | stock: OR-29 to 33, 39, 40 | Do not show "In stock" without data. Ask before letting dispensing start without a stock check |
 | Packages | barcode, Packed: OR-41 to 43 | Orders stop after dispensing. Do not set Packed by hand without asking (open point B3) |
 | Deliveries | OR-44 to 47 | Leave out |
-| Reminders | next reminder: OR-22 to 24, 48 | Save the choice on the order. Do not say that a reminder is planned |
+| Reminders | next reminder: OR-22 to 24, 48 | Built on 1 January 2027. Saving an order plans its reminders |
 
 List what is left out in the summary, with its OR IDs.
 

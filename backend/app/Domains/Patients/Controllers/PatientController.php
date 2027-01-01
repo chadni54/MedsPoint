@@ -15,6 +15,7 @@ use App\Domains\Patients\Resources\PatientResource;
 use App\Domains\Patients\Services\PatientExportService;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Support\NhsNumber;
+use App\Domains\Reminders\Services\ReminderLookup;
 use App\Shared\Responses\ApiResponse;
 use App\Shared\Support\PageMeta;
 use Illuminate\Http\JsonResponse;
@@ -24,16 +25,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PatientController
 {
-    public function __construct(private readonly PatientService $patients) {}
+    public function __construct(
+        private readonly PatientService $patients,
+        private readonly ReminderLookup $reminders,
+    ) {}
 
     public function search(SearchPatientsRequest $request): JsonResponse
     {
         $page = $this->patients->search($request->filters(), $request->page());
         $duplicates = $this->patients->possibleDuplicates($page->getCollection());
+        $nextDates = $request->user()->can('reminders.view') ? $this->reminders->nextDates($page->getCollection()) : [];
 
         return ApiResponse::success([
             'patients' => $page->getCollection()->map(
-                fn (Patient $patient) => new PatientListResource($patient, $duplicates->has($patient->id)),
+                fn (Patient $patient) => new PatientListResource($patient, $duplicates->has($patient->id), $nextDates[$patient->id] ?? null),
             ),
             'meta' => PageMeta::of($page),
         ]);

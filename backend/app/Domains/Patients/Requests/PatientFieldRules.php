@@ -69,6 +69,7 @@ trait PatientFieldRules
             'next_gp_review' => ['nullable', 'string', 'date_format:Y-m-d', 'after:1999-12-31', 'before:2100-01-01'],
             'rxweb_reference' => ['nullable', 'string', 'max:30'],
             'delivery_note' => ['nullable', 'string', 'max:250'],
+            'reminders_allowed' => ['boolean'],
         ];
     }
 
@@ -97,6 +98,7 @@ trait PatientFieldRules
             'next_gp_review.*' => 'Enter a valid date.',
             'rxweb_reference.max' => 'Use 30 characters or fewer.',
             'delivery_note.max' => 'Use 250 characters or fewer.',
+            'reminders_allowed.*' => 'Choose whether the patient gets reminders.',
         ];
     }
 

@@ -41,10 +41,15 @@ class StorePatientRequest extends FormRequest
     public function rules(): array
     {
         $optional = ['email', 'gp_id', 'next_gp_review', 'rxweb_reference', 'delivery_note'];
+        $withDefault = ['reminders_allowed'];
         $rules = ['address' => ['array:address,postcode']];
 
         foreach ($this->patientFields() as $field => $fieldRules) {
-            $rules[$field] = ['bail', ...in_array($field, $optional, true) ? [] : ['required'], ...$fieldRules];
+            $rules[$field] = match (true) {
+                in_array($field, $optional, true) => ['bail', ...$fieldRules],
+                in_array($field, $withDefault, true) => ['bail', 'sometimes', 'required', ...$fieldRules],
+                default => ['bail', 'required', ...$fieldRules],
+            };
         }
 
         foreach ($this->addressFields() as $field => $fieldRules) {

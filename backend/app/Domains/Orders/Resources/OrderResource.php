@@ -5,6 +5,7 @@ namespace App\Domains\Orders\Resources;
 use App\Domains\Orders\Models\Order;
 use App\Domains\Orders\Models\OrderEvent;
 use App\Domains\Patients\Support\NhsNumber;
+use App\Domains\Reminders\Models\Reminder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -39,6 +40,12 @@ class OrderResource extends JsonResource
             'prescription_date' => $this->prescription_date,
             'prescription_type' => $this->prescription_type->value,
             'set_reminder' => $this->set_reminder,
+            // Without the reminder settings or a time before the end date, there is none.
+            'reminders' => ! $request->user()->can('reminders.view') ? [] : $this->reminders->map(fn (Reminder $reminder) => [
+                'id' => $reminder->id,
+                'status' => $reminder->status->value,
+                'next_reminder_on' => $reminder->nextTime()?->send_date,
+            ]),
             'note' => $this->note,
             'items' => OrderItemResource::collection($this->items),
             'shortages' => $this->shortages(),

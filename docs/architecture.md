@@ -48,8 +48,15 @@ Every response has the same shape:
 - Orders and GP requests use each other. To avoid a circle, GP requests uses only `OrderLookup`, and Orders only `ApprovedRequests`.
 - Change stock only through `StockService`: `lock()`, then check the number, then `take()`, in one transaction. A transaction that locks medicines after an order uses `OrderAccess::TRIES`, because MySQL can stop one of two that wait for each other.
 - The Packages and Deliveries modules set `packed` with a barcode, `out_for_delivery`, `delivered` and `failed`. Add a service method for each step that locks the order, checks the status before it and records an event. Never accept a status from a request.
-- The Reminders module reads `orders.set_reminder` and `order_items.ends_on`. No reminder is planned or sent yet.
+- Saving or editing an order calls `ReminderPlanner::orderSaved()` or `orderEdited()` in the same transaction.
 - SQLite ignores row locks, so test changes to stock with MySQL too, on a separate database.
+
+## Building on the Reminders module
+
+- `ReminderPlan` is the only place that works out end dates, groups and send dates. Use it, or the preview endpoint, and never repeat the sums elsewhere.
+- Anything that means "the patient has ordered" calls `ReminderStops::endOrdered()` in its own transaction. Lock the reminder before its messages, as the send job does, so that no message goes after a reply.
+- Send to patients only through `ReminderMailer`. The queued job holds only a message ID, because `jobs` and `failed_jobs` can be read.
+- The Deliveries module must switch on `CountFrom::Delivery` in `CountFrom::available()` and set the dates of reminders that wait for a delivery.
 
 ## Authentication
 
@@ -70,8 +77,10 @@ Create the first Administrator with `php artisan medspoint:create-admin`.
 - Serve both sites over HTTPS under one parent domain. Set `SESSION_DOMAIN`, `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS`.
 - Set `APP_ENV=production` and `APP_DEBUG=false`. The session cookie is then sent only over HTTPS.
 - Behind a load balancer or proxy, configure Laravel's trusted proxies. Otherwise everyone appears to share one address, and 20 failed sign ins refuse everybody.
-- Keep a queue worker running (`php artisan queue:work`). Reset emails and emails to GPs wait for it.
+- Keep a queue worker running (`php artisan queue:work`). Reset emails, emails to GPs and reminders wait for it.
 - Set `GP_REQUESTS_MAILER=nhsmail` and the `NHSMAIL_` settings for emails to GPs. Without them Medspoint refuses to send, and staff use the GP online portal.
+- Run the scheduler every minute with cron: `* * * * * cd /path/to/backend && php artisan schedule:run`. Without it, no reminder is sent.
+- Set `REMINDERS_MAILER=reminders` and the `REMINDERS_MAIL_` settings for reminders to patients. Without them the messages wait, and the Reminders page says so. Use an address that staff read, because patients answer to it.
 - Set real mail settings. The `log` mailer writes reset links to the log file, so use it only for development.
 
 Endpoints are documented in [API.md](API.md).

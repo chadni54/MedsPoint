@@ -3,6 +3,7 @@
 use App\Domains\Authentication\Commands\CreateAdministrator;
 use App\Domains\Authentication\Middleware\EnsureStaffSession;
 use App\Domains\Authentication\Middleware\RequireWebsite;
+use App\Domains\Reminders\Commands\SendReminders;
 use App\Shared\Exceptions\Handler as ApiExceptionHandler;
 use App\Shared\Exceptions\QueryExceptionReporter;
 use Illuminate\Foundation\Application;
@@ -35,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'staff' => EnsureStaffSession::class,
         ]);
     })
-    ->withCommands([CreateAdministrator::class])
+    ->withCommands([CreateAdministrator::class, SendReminders::class])
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->report(new QueryExceptionReporter);
         $exceptions->render(
